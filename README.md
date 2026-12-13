@@ -3,6 +3,8 @@
 > **AI-powered multi-refinery gas leak monitoring platform** for oil & gas refineries (RU2–RU7).
 > Real-time sensor dashboard · Interactive map · Network topology · Event log · Analytics
 
+**Operators and supervisors:** start with the [User Guide](docs/user-guide/USER-GUIDE.md).
+
 ![Node.js](https://img.shields.io/badge/Node.js-LTS-339933?logo=node.js&logoColor=white)
 ![NestJS](https://img.shields.io/badge/Backend-NestJS-E0234E?logo=nestjs&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Frontend-Next.js%2015-000000?logo=next.js&logoColor=white)
