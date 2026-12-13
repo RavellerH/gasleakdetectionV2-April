@@ -25,7 +25,7 @@ function buildMapStyle(tileTemplate: string, dark: boolean, satellite = false): 
     version: 8,
     sources: {
       basemap: satellite
-        ? { type: 'raster', tiles: [SATELLITE_TILES], tileSize: 256, maxzoom: 19,
+        ? { type: 'raster', tiles: [SATELLITE_TILES], tileSize: 256, maxzoom: 18,
             attribution: 'Imagery © Esri — Source: Esri, Maxar, Earthstar Geographics' }
         : {
             type: 'raster',
@@ -62,14 +62,18 @@ function useDarkTheme(): boolean {
   return dark;
 }
 
+let webglSupported: boolean | undefined;
 function isWebGLSupported(): boolean {
   if (typeof window === 'undefined') return true;
+  if (webglSupported !== undefined) return webglSupported;
   try {
-    const canvas = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+    const gl = document.createElement('canvas').getContext('webgl') as WebGLRenderingContext | null;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    webglSupported = !!gl;
   } catch {
-    return false;
+    webglSupported = false;
   }
+  return webglSupported;
 }
 
 interface DeviceMapProps {
@@ -139,8 +143,6 @@ export function DeviceMap({
   const animFrameRef   = useRef<number>(0);
   /* start at the RU site; the fly-to-devices effect still refines onto real device positions */
   const lastCenteredRu = useRef<string | null>('ALL');
-  const zoomRef        = useRef(initialZoom);
-  const boundsRef      = useRef<[number, number, number, number]>([95, -11, 141, 6]);
 
   const [updating,     setUpdating]     = useState<string | null>(null);
   const [is3D,         setIs3D]         = useState(true);
@@ -160,22 +162,18 @@ export function DeviceMap({
   const [satellite, setSatellite] = useState(false);
   const mapStyle = useMemo(() => (tileTemplate ? buildMapStyle(tileTemplate, dark, satellite) : null), [tileTemplate, dark, satellite]);
 
-  /* viewport state — synced from refs via interval to avoid render loops */
+  /* viewport state — updated once per finished move, not per animation frame */
   const [zoom,   setZoom]   = useState(initialZoom);
   const [bounds, setBounds] = useState<[number, number, number, number]>([95, -11, 141, 6]);
 
-  useEffect(() => {
-    let frame = 0;
-    const tick = () => {
-      setZoom(z => { if (Math.abs(z - zoomRef.current) > 0.01) return zoomRef.current; return z; });
-      setBounds(b => {
-        const nb = boundsRef.current;
-        return (b[0] === nb[0] && b[1] === nb[1] && b[2] === nb[2] && b[3] === nb[3]) ? b : nb;
-      });
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+  const syncView = useCallback((m: MaplibreMap) => {
+    const z = m.getZoom();
+    const b = m.getBounds();
+    setZoom(prev => (Math.abs(prev - z) > 0.01 ? z : prev));
+    if (b) {
+      const nb: [number, number, number, number] = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+      setBounds(prev => (prev.every((v, i) => v === nb[i]) ? prev : nb));
+    }
   }, []);
 
   /* ── supercluster points ── */
@@ -243,7 +241,9 @@ export function DeviceMap({
   }, [devices]);
 
   /* ── flowing dash animation ── */
+  const dashActive = showTopology && zoom >= 11;
   useEffect(() => {
+    if (!dashActive) return;
     let step = 0, last = 0;
     const tick = (ts: number) => {
       if (ts - last > 50) {
@@ -259,7 +259,7 @@ export function DeviceMap({
     };
     animFrameRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animFrameRef.current);
-  }, []);
+  }, [dashActive]);
 
   /* ── fly to RU on change ── */
   /* the map only exists once it has loaded; camera effects wait for it */
@@ -330,12 +330,6 @@ export function DeviceMap({
     [onDeviceUpdate]
   );
 
-  const handleMove = useCallback((evt: { viewState: { zoom: number }; target: MaplibreMap }) => {
-    zoomRef.current = evt.viewState.zoom;
-    const b = evt.target.getBounds();
-    if (b) boundsRef.current = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-  }, []);
-
   if (!mapStyle) {
     return <div style={{ height:500, background:'var(--card-bg)', border:'1px solid var(--card-border)', borderRadius:12 }} />;
   }
@@ -381,17 +375,13 @@ export function DeviceMap({
           : { longitude: 118.0, latitude: -2.5, zoom: initialZoom, pitch: 0, bearing: 0 }}
         style={{ width:'100%', height:'100%' }}
         mapStyle={mapStyle}
-        onMove={handleMove}
+        onMoveEnd={(e) => syncView(e.target)}
         onLoad={(e) => {
           const m = e.target;
           for (const id of ['3d-buildings', 'building', 'building-extrusion']) {
             if (m.getLayer(id)) m.removeLayer(id);
           }
-          zoomRef.current = m.getZoom();
-          const b = m.getBounds();
-          if (b) boundsRef.current = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-          setZoom(zoomRef.current);
-          setBounds(boundsRef.current);
+          syncView(m);
           setMapReady(true);
         }}
       >
@@ -485,6 +475,7 @@ export function DeviceMap({
                   confidence={gasAlertConfidence(device)}
                   warningThreshold={warningThreshold}
                   criticalThreshold={criticalThreshold}
+                  size={24}
                 />
               </div>
             </Marker>
@@ -495,7 +486,7 @@ export function DeviceMap({
 
       {/* ── Detail overlay — full device breakdown, slides in over the map ── */}
       {selectedDevice && (() => {
-        const d = selectedDevice;
+        const d = devices.find(x => x.id === selectedDevice.id) ?? selectedDevice;
         const conf   = gasAlertConfidence(d);
         const isHigh = conf >= criticalThreshold;
         const isMid  = !isHigh && conf >= warningThreshold;

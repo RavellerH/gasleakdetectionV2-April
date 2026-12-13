@@ -49,8 +49,8 @@ export function DevicePin({
         {/* Sonar ring — always active to show it's a live root node */}
         <div style={{ position:'absolute', inset:-3, borderRadius:'50%', border:`1.5px solid ${color}`, animation:'gw-ring 2.4s ease-out infinite', pointerEvents:'none' }} />
         {/* Body */}
-        <div style={{ width:s, height:s, borderRadius:'50%', background:`${color}18`, border:`2.5px solid ${color}`, boxShadow:`0 0 16px ${color}55, 0 0 6px ${color}30 inset`, display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
-          <Wifi size={Math.round(s * 0.42)} color={color} strokeWidth={2} />
+        <div style={{ width:s, height:s, borderRadius:'50%', background:color, border:'2.5px solid #fff', boxShadow:`0 2px 6px rgba(0,0,0,0.7), 0 0 14px ${color}`, display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
+          <Wifi size={Math.round(s * 0.42)} color="#fff" strokeWidth={2.5} />
         </div>
         <HealthBar pct={healthScore} w={s * 0.85} />
       </div>
@@ -67,9 +67,9 @@ export function DevicePin({
         {isAlert && (
           <div style={{ position:'absolute', inset:-3, borderRadius:5, background:color, opacity:.3, animation:'pulse-ring 1.4s infinite', transform:'rotate(45deg)' }} />
         )}
-        <div style={{ width:s, height:s, borderRadius:5, background:`${color}18`, border:`2px solid ${color}`, boxShadow:`0 0 12px ${color}45`, transform:'rotate(45deg)', display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
+        <div style={{ width:s, height:s, borderRadius:5, background:color, border:'2px solid #fff', boxShadow:`0 2px 6px rgba(0,0,0,0.7), 0 0 10px ${color}`, transform:'rotate(45deg)', display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
           <div style={{ transform:'rotate(-45deg)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <Network size={Math.round(s * 0.48)} color={color} strokeWidth={2} />
+            <Network size={Math.round(s * 0.48)} color="#fff" strokeWidth={2.5} />
           </div>
         </div>
         <HealthBar pct={healthScore} w={s * 0.85} />
@@ -85,8 +85,8 @@ export function DevicePin({
       {isAlert && (
         <div style={{ position:'absolute', inset:-3, borderRadius:'50%', background:color, opacity:.4, animation:'pulse-ring 1.2s infinite' }} />
       )}
-      <div style={{ width:size, height:size, borderRadius:'50%', background:`${color}20`, border:`2px solid ${color}`, boxShadow:`0 0 7px ${color}50`, display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
-        <Radio size={Math.round(size * 0.52)} color={color} strokeWidth={2.5} />
+      <div style={{ width:size, height:size, borderRadius:'50%', background:color, border:'2px solid #fff', boxShadow:`0 2px 5px rgba(0,0,0,0.7), 0 0 8px ${color}`, display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
+        <Radio size={Math.round(size * 0.52)} color="#fff" strokeWidth={2.5} />
       </div>
       <HealthBar pct={healthScore} w={size * 0.9} />
     </div>
