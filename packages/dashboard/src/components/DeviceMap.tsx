@@ -100,15 +100,11 @@ function heatmapColor(conf: number | null, warning: number, critical: number): s
 }
 
 
-/* ── Flowing dash animation frames ─────────────────────────── */
-const DASH_STEPS = [
-  [0,4,3],[0.5,4,2.5],[1,4,2],[1.5,4,1.5],[2,4,1],[2.5,4,0.5],[3,4,0],
-  [0,0.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,0.5],
-];
 
-const TOPO_GOOD = '#A9CB3C';
+const TOPO_OK   = '#8A9BB5';
 const TOPO_WARN = '#F2A50C';
-const TOPO_POOR = '#9AA8BF';
+const TOPO_POOR = '#EE3A40';
+const TOPO_PATH = '#3D8BEA';
 
 const ALL_RU_BOUNDS: [[number, number], [number, number]] = [[100.5, -8.5], [132, 2.5]];
 
@@ -162,7 +158,6 @@ export function DeviceMap({
   const initialZoom = ruCenter ? 14 : 4.5;
 
   const mapRef         = useRef<MapRef>(null);
-  const animFrameRef   = useRef<number>(0);
   /* start at the RU site; the fly-to-devices effect still refines onto real device positions */
   const lastCenteredRu = useRef<string | null>('ALL');
 
@@ -237,6 +232,21 @@ export function DeviceMap({
 
   const { clusters, supercluster } = useSupercluster({ points, bounds, zoom, options: clusterOptions });
 
+  /* ── selected device's route to the gateway ── */
+  const selectedMac = selectedDevice?.macAddress ?? null;
+  const hasSelection = !!selectedMac;
+  const pathMacs = useMemo(() => {
+    const byMac = new globalThis.Map<string, Device>(devices.map(d => [d.macAddress, d] as [string, Device]));
+    const set = new Set<string>();
+    let cur = selectedMac ? byMac.get(selectedMac) : undefined;
+    while (cur && !set.has(cur.macAddress)) {
+      set.add(cur.macAddress);
+      const p = cur.parentMac ?? cur.network.parentMac;
+      cur = p ? byMac.get(p) : undefined;
+    }
+    return set;
+  }, [devices, selectedMac]);
+
   /* ── topology GeoJSON ── */
   const topologyGeoJSON = useMemo(() => {
     const byMac = new globalThis.Map<string, Device>(devices.map(d => [d.macAddress, d] as [string, Device]));
@@ -249,7 +259,8 @@ export function DeviceMap({
       features.push({
         type: 'Feature',
         properties: {
-          health:   Math.min(device.healthScore, parent.healthScore),
+          status:   Math.min(device.healthScore, parent.healthScore) < 40 ? 'poor' : Math.min(device.healthScore, parent.healthScore) < 70 ? 'warn' : 'ok',
+          onPath:   pathMacs.has(device.macAddress) || parent.macAddress === selectedMac,
           lineType: parent.type === 'GATEWAY' ? 'gw-ch' : 'ch-sns',
         },
         geometry: {
@@ -262,28 +273,8 @@ export function DeviceMap({
       });
     }
     return { type: 'FeatureCollection', features };
-  }, [devices]);
+  }, [devices, pathMacs, selectedMac]);
 
-  /* ── flowing dash animation ── */
-  const dashActive = showTopology && zoom >= 11;
-  useEffect(() => {
-    if (!dashActive) return;
-    let step = 0, last = 0;
-    const tick = (ts: number) => {
-      if (ts - last > 50) {
-        last = ts;
-        step = (step + 1) % DASH_STEPS.length;
-        const map = mapRef.current?.getMap();
-        if (map) {
-          if (map.getLayer('topo-gw-ch'))  map.setPaintProperty('topo-gw-ch',  'line-dasharray', DASH_STEPS[step]);
-          if (map.getLayer('topo-ch-sns')) map.setPaintProperty('topo-ch-sns', 'line-dasharray', DASH_STEPS[step]);
-        }
-      }
-      animFrameRef.current = requestAnimationFrame(tick);
-    };
-    animFrameRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(animFrameRef.current);
-  }, [dashActive]);
 
   /* ── fly to RU on change ── */
   /* the map only exists once it has loaded; camera effects wait for it */
@@ -412,39 +403,45 @@ export function DeviceMap({
         {/* ── Topology lines (hidden below zoom 11) ── */}
         <Source id="topology" type="geojson" data={topologyGeoJSON as any}>
           <Layer
-            id="topo-casing"
+            id="topo-link"
             source="topology"
             type="line"
+            filter={['!=', ['get', 'status'], 'poor']}
             layout={{ 'line-cap':'round', 'line-join':'round' }}
             paint={{
-              'line-color':   '#050b16',
-              'line-width':   ['interpolate', ['linear'], ['zoom'], 11, ['match', ['get', 'lineType'], 'gw-ch', 5, 4], 18, ['match', ['get', 'lineType'], 'gw-ch', 9, 7]],
-              'line-opacity': topoVisible ? 0.55 : 0,
+              'line-color':   ['match', ['get', 'status'], 'warn', TOPO_WARN, TOPO_OK],
+              'line-width':   ['interpolate', ['linear'], ['zoom'], 11, ['match', ['get', 'lineType'], 'gw-ch', 1.6, 1], 18, ['match', ['get', 'lineType'], 'gw-ch', 3, 2]],
+              'line-opacity': topoVisible ? (hasSelection ? 0.18 : ['match', ['get', 'status'], 'warn', 0.95, 0.6]) : 0,
             }}
           />
           <Layer
-            id="topo-gw-ch"
+            id="topo-poor"
             source="topology"
             type="line"
-            filter={['==', ['get', 'lineType'], 'gw-ch']}
-            layout={{ 'line-cap':'round', 'line-join':'round' }}
+            filter={['==', ['get', 'status'], 'poor']}
+            layout={{ 'line-cap':'butt', 'line-join':'round' }}
             paint={{
-              'line-color':   ['step', ['get', 'health'], TOPO_POOR, 40, TOPO_WARN, 70, TOPO_GOOD],
-              'line-width':   ['interpolate', ['linear'], ['zoom'], 11, 3, 18, 5],
-              'line-opacity': topoVisible ? 1 : 0,
+              'line-color':     TOPO_POOR,
+              'line-width':     ['interpolate', ['linear'], ['zoom'], 11, 1.6, 18, 2.6],
+              'line-dasharray': [2, 1.5],
+              'line-opacity':   topoVisible ? (hasSelection ? 0.25 : 0.95) : 0,
             }}
           />
           <Layer
-            id="topo-ch-sns"
+            id="topo-path-casing"
             source="topology"
             type="line"
-            filter={['==', ['get', 'lineType'], 'ch-sns']}
+            filter={['==', ['get', 'onPath'], true]}
             layout={{ 'line-cap':'round', 'line-join':'round' }}
-            paint={{
-              'line-color':   ['step', ['get', 'health'], TOPO_POOR, 40, TOPO_WARN, 70, TOPO_GOOD],
-              'line-width':   ['interpolate', ['linear'], ['zoom'], 11, 2, 18, 3.5],
-              'line-opacity': topoVisible ? 0.95 : 0,
-            }}
+            paint={{ 'line-color':'#050b16', 'line-width':['interpolate', ['linear'], ['zoom'], 11, 5, 18, 8], 'line-opacity': topoVisible ? 0.6 : 0 }}
+          />
+          <Layer
+            id="topo-path"
+            source="topology"
+            type="line"
+            filter={['==', ['get', 'onPath'], true]}
+            layout={{ 'line-cap':'round', 'line-join':'round' }}
+            paint={{ 'line-color':TOPO_PATH, 'line-width':['interpolate', ['linear'], ['zoom'], 11, 2.5, 18, 4], 'line-opacity': topoVisible ? 1 : 0 }}
           />
         </Source>
 
@@ -483,12 +480,12 @@ export function DeviceMap({
               key={device.id}
               longitude={device.location.lng}
               latitude={device.location.lat}
-              anchor="bottom"
+              anchor="center"
               draggable={!readOnly}
               onDragEnd={(e) => handleDragEnd(device, e.lngLat)}
               onClick={() => onDeviceSelect?.(device)}
             >
-              <div style={{ marginBottom:14, cursor:'pointer', position:'relative' }}>
+              <div style={{ cursor:'pointer', position:'relative' }}>
                 {/* alarm callout: name, gas and confidence right at the device position */}
                 {(() => {
                   const conf = gasAlertConfidence(device);
@@ -735,7 +732,7 @@ export function DeviceMap({
         {topoVisible && (
           <>
             <span style={{ width:1, height:14, background:'rgba(255,255,255,0.1)' }} />
-            {([[TOPO_GOOD,'Good'],[TOPO_WARN,'Warn'],[TOPO_POOR,'Poor']] as [string,string][]).map(([c,l]) => (
+            {([[TOPO_OK,'Link OK'],[TOPO_WARN,'Weak'],[TOPO_POOR,'Poor'],[TOPO_PATH,'Selected path']] as [string,string][]).map(([c,l]) => (
               <div key={l} style={{ display:'flex', alignItems:'center', gap:4 }}>
                 <span style={{ width:16, height:2.5, background:c, borderRadius:2, display:'block' }} />
                 <span style={{ fontSize:10, color:'var(--t4)', fontFamily:"'Geist Mono', monospace" }}>{l}</span>
