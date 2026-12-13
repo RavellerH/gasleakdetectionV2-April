@@ -38,7 +38,7 @@ const seq = {};
 const STEPS = [
   {
     title: 'Operasi normal',
-    say: 'Semua GLD membaca udara bersih. Data normal disimpan di Cluster Head dan diambil berkala. Mesh: CH1-CH3 langsung ke Gateway, CH4-CH6 multi-hop.',
+    say: 'Semua GLD membaca udara bersih. Data normal disimpan di Cluster Head dan diambil berkala. Mesh: CH1-CH3 langsung ke Gateway, CH4-CH5 multi-hop.',
     show: 'Overview / Devices: semua ONLINE, kolom Last Gas = Clean Air.',
     autoSec: 20,
     apply() {
