@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Moon, RefreshCw, Sun } from 'lucide-react';
-import type { Device } from './api';
+import { fetchSiteRu, type Device } from './api';
 import { ConfigProvider, useConfig, type DashboardConfig } from './config';
 import { useAuth, useDashboardData } from './useDashboardData';
 import { PulseDot } from './ui';
@@ -19,10 +19,29 @@ import { AnalyticsTab } from './tabs/AnalyticsTab';
 import { SettingsTab } from './tabs/SettingsTab';
 
 export function Dashboard({ config }: { config: DashboardConfig }) {
+  const [site, setSite] = useState<{ ru: string | null; error?: string } | null>(null);
+  useEffect(() => {
+    if (!config.siteFromServer) return;
+    fetchSiteRu().then(ru => setSite({ ru }), () => setSite({ ru: null, error: 'Cannot reach the GLD server. Check that the backend is running.' }));
+  }, [config.siteFromServer]);
+
+  if (config.siteFromServer) {
+    if (!site) return <SiteMessage text="Connecting to the GLD server…" />;
+    if (!site.ru) return <SiteMessage text={site.error ?? 'This server has no refinery unit set. Set RU_ID in the backend configuration and restart it.'} />;
+  }
+  const effective = config.siteFromServer && site?.ru ? { ...config, ruIds: [site.ru] } : config;
   return (
-    <ConfigProvider value={config}>
+    <ConfigProvider value={effective}>
       <DashboardApp />
     </ConfigProvider>
+  );
+}
+
+function SiteMessage({ text }: { text: string }) {
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#08101C', color: '#EEF3FA', fontFamily: "'Geist Mono', monospace", fontSize: 14, padding: 24, textAlign: 'center' }}>
+      {text}
+    </div>
   );
 }
 

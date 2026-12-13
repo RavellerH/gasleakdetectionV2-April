@@ -674,3 +674,8 @@ export async function fetchReadingsAt(ruId: string, at: Date): Promise<ReadingAt
   const data = await graphqlClient.request<{ readingsAt: ReadingAt[] }>(READINGS_AT_QUERY, { ruId, at: at.toISOString() });
   return data.readingsAt;
 }
+
+export async function fetchSiteRu(): Promise<string | null> {
+  const data = await graphqlClient.request<{ siteRu: string | null }>(`query SiteRu { siteRu }`);
+  return data.siteRu ? data.siteRu.toUpperCase() : null;
+}

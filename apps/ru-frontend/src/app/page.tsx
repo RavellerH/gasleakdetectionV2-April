@@ -4,7 +4,8 @@ export default function HomePage() {
   return (
     <Dashboard
       config={{
-        ruIds: [(process.env.NEXT_PUBLIC_RU_ID || 'RU4').toUpperCase()],
+        ruIds: [],
+        siteFromServer: true,
         allowAllSites: false,
         readOnly: false,
         mesh: true,

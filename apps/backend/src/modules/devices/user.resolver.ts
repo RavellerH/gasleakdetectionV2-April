@@ -2,7 +2,7 @@ import { Args, Context, Mutation, Query, Resolver, Int } from '@nestjs/graphql';
 import { User, CreateUserInput, UpdateUserInput, LoginResult, AnalyticsStats, EventLog, CreateEventLogInput } from './device.model';
 import { DeviceService } from './device.service';
 import { UseGuards } from '@nestjs/common';
-import { AdminGuard, GqlAuthGuard, allowedRu, assertRu, scopeRu, type AuthTokenPayload } from '../auth/auth';
+import { AdminGuard, GqlAuthGuard, allowedRu, assertRu, scopeRu, siteRu, type AuthTokenPayload } from '../auth/auth';
 import { RuSite } from './device.model';
 
 @Resolver(() => User)
@@ -23,6 +23,11 @@ export class UserResolver {
   @UseGuards(GqlAuthGuard, AdminGuard)
   async users(@Context('user') user: AuthTokenPayload): Promise<User[]> {
     return this.deviceService.users(allowedRu(user));
+  }
+
+  @Query(() => String, { nullable: true })
+  siteRu(): string | null {
+    return siteRu();
   }
 
   @Query(() => LoginResult)

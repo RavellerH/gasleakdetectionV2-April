@@ -27,7 +27,7 @@ const USER_AGENT = 'gas-leak-detection-dashboard/2.1 (offline tile prefetch; git
 const RU_CENTERS = {
   RU2: { lat: 1.6785,  lng: 101.4725 }, // Dumai, Riau
   RU3: { lat: -2.9782, lng: 104.7994 }, // Plaju, Palembang
-  RU4: { lat: -7.7196, lng: 108.9887 }, // Cilacap, Central Java
+  RU4: { lat: -7.7026, lng: 108.9972 }, // Cilacap, Central Java
   RU5: { lat: -1.2627, lng: 116.8162 }, // Balikpapan, East Kalimantan
   RU6: { lat: -6.3717, lng: 108.3881 }, // Balongan, Indramayu
   RU7: { lat: -1.3135, lng: 131.0245 }, // Kasim, Sorong

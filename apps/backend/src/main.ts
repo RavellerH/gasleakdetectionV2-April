@@ -20,7 +20,7 @@ async function bootstrap() {
     })
   );
 
-  await app.listen(4000);
+  await app.listen(Number(process.env.PORT) || 4000);
 }
 
 bootstrap().catch((err) => {

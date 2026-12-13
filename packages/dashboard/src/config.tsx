@@ -12,6 +12,8 @@ export interface DashboardConfig {
   /* Node-RED mesh panel on Unit Layout (RU server only) */
   mesh: boolean;
   demo: boolean;
+  /* RU site build: take the site from the backend's RU_ID instead of ruIds */
+  siteFromServer?: boolean;
   pollMs: number;
 }
 
