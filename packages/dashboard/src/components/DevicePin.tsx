@@ -17,9 +17,9 @@ const ANIM = `
 `;
 
 function HealthBar({ pct, w }: { pct: number; w: number }) {
-  const bg = pct >= 70 ? '#6E9E1F' : pct >= 40 ? '#f59e0b' : '#E3242B';
+  const bg = pct >= 70 ? 'var(--accent)' : pct >= 40 ? 'var(--warning)' : 'var(--danger)';
   return (
-    <div style={{ position:'absolute', bottom:-6, left:'50%', transform:'translateX(-50%)', width:w, height:2.5, background:'rgba(0,0,0,0.55)', borderRadius:2, overflow:'hidden', zIndex:5 }}>
+    <div style={{ position:'absolute', bottom:-7, left:'50%', transform:'translateX(-50%)', width:w, height:3, background:'var(--card-border)', borderRadius:2, overflow:'hidden', zIndex:5, boxShadow:'0 0 0 1px var(--sidebar-bg)' }}>
       <div style={{ width:`${pct}%`, height:'100%', background:bg }} />
     </div>
   );
@@ -37,56 +37,58 @@ export function DevicePin({
   const isCritical = confidence >= criticalThreshold;
   const isWarning  = !isCritical && confidence >= warningThreshold;
   const isAlert    = isCritical || isWarning;
-  const alertColor = isCritical ? '#E3242B' : '#f59e0b';
+  const status = isCritical ? 'var(--danger)' : isWarning ? 'var(--warning)' : t === 'SENSOR' && healthScore < 40 ? 'var(--t4)' : 'var(--accent)';
 
-  /* ── GATEWAY: large circle with expanding sonar ring ─────────── */
+  const body = (s: number, radius: number | string, rotate = false) => ({
+    width: s, height: s, borderRadius: radius,
+    background: isAlert ? status : 'var(--sidebar-bg)',
+    border: `2px solid ${status}`,
+    boxShadow: `0 0 0 1px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.55), 0 0 12px color-mix(in srgb, ${status} 55%, transparent)`,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    position: 'relative' as const, zIndex: 2,
+    transform: rotate ? 'rotate(45deg)' : undefined,
+  });
+  const iconColor = isAlert ? '#fff' : status;
+  const pulse = (radius: number | string, rotate = false) => isAlert && (
+    <div style={{ position:'absolute', inset:-3, borderRadius:radius, border:`2px solid ${status}`, animation:'gw-ring 1.6s ease-out infinite', transform: rotate ? 'rotate(45deg)' : undefined, pointerEvents:'none' }} />
+  );
+
   if (t === 'GATEWAY') {
-    const s = Math.round(size * 1.9);
-    const color = isAlert ? alertColor : '#2E7AE0';
+    const s = Math.round(size * 1.7);
     return (
       <div style={{ position:'relative', width:s, height:s, cursor:'pointer' }}>
         <style>{ANIM}</style>
-        {/* Sonar ring — always active to show it's a live root node */}
-        <div style={{ position:'absolute', inset:-3, borderRadius:'50%', border:`1.5px solid ${color}`, animation:'gw-ring 2.4s ease-out infinite', pointerEvents:'none' }} />
-        {/* Body */}
-        <div style={{ width:s, height:s, borderRadius:'50%', background:color, border:'2.5px solid #fff', boxShadow:`0 2px 6px rgba(0,0,0,0.7), 0 0 14px ${color}`, display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
-          <Wifi size={Math.round(s * 0.42)} color="#fff" strokeWidth={2.5} />
+        {pulse(10)}
+        <div style={body(s, 10)}>
+          <Wifi size={Math.round(s * 0.5)} color={iconColor} strokeWidth={2.4} />
         </div>
-        <HealthBar pct={healthScore} w={s * 0.85} />
+        <HealthBar pct={healthScore} w={s * 0.8} />
       </div>
     );
   }
 
-  /* ── CLUSTER HEAD: diamond (rotated square) ──────────────────── */
   if (t === 'CLUSTER') {
-    const s = Math.round(size * 1.4);
-    const color = isAlert ? alertColor : '#2E7AE0';
+    const s = Math.round(size * 1.2);
     return (
       <div style={{ position:'relative', width:s, height:s, cursor:'pointer' }}>
         <style>{ANIM}</style>
-        {isAlert && (
-          <div style={{ position:'absolute', inset:-3, borderRadius:5, background:color, opacity:.3, animation:'pulse-ring 1.4s infinite', transform:'rotate(45deg)' }} />
-        )}
-        <div style={{ width:s, height:s, borderRadius:5, background:color, border:'2px solid #fff', boxShadow:`0 2px 6px rgba(0,0,0,0.7), 0 0 10px ${color}`, transform:'rotate(45deg)', display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
-          <div style={{ transform:'rotate(-45deg)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <Network size={Math.round(s * 0.48)} color="#fff" strokeWidth={2.5} />
+        {pulse(5, true)}
+        <div style={body(s, 5, true)}>
+          <div style={{ transform:'rotate(-45deg)', display:'flex' }}>
+            <Network size={Math.round(s * 0.55)} color={iconColor} strokeWidth={2.4} />
           </div>
         </div>
-        <HealthBar pct={healthScore} w={s * 0.85} />
+        <HealthBar pct={healthScore} w={s * 0.9} />
       </div>
     );
   }
 
-  /* ── SENSOR: small circle ────────────────────────────────────── */
-  const color = isAlert ? alertColor : healthScore >= 70 ? '#2E7AE0' : healthScore >= 40 ? '#f59e0b' : '#64748b';
   return (
     <div style={{ position:'relative', width:size, height:size, cursor:'pointer' }}>
       <style>{ANIM}</style>
-      {isAlert && (
-        <div style={{ position:'absolute', inset:-3, borderRadius:'50%', background:color, opacity:.4, animation:'pulse-ring 1.2s infinite' }} />
-      )}
-      <div style={{ width:size, height:size, borderRadius:'50%', background:color, border:'2px solid #fff', boxShadow:`0 2px 5px rgba(0,0,0,0.7), 0 0 8px ${color}`, display:'flex', alignItems:'center', justifyContent:'center', position:'relative', zIndex:2 }}>
-        <Radio size={Math.round(size * 0.52)} color="#fff" strokeWidth={2.5} />
+      {pulse('50%')}
+      <div style={body(size, '50%')}>
+        <Radio size={Math.round(size * 0.58)} color={iconColor} strokeWidth={2.4} />
       </div>
       <HealthBar pct={healthScore} w={size * 0.9} />
     </div>
