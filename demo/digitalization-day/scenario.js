@@ -16,15 +16,16 @@ const URL = process.env.MQTT_URL || 'mqtt://127.0.0.1:1884';
 const AUTO = process.argv.includes('--auto');
 
 const GW = '0x0001';
-const GLD = { g1: '0x1001', g2: '0x1002', g3: '0x1003' };
-const CH = { c1: '0x0010', c2: '0x0011', c3: '0x0012', c4: '0x0013', c5: '0x0014', c6: '0x0015' };
+// Matches deploy/ru4/devices.ru4.example.json (MoC 15769): 4 GLD, 5 CH, 1 GW.
+const GLD = { g1: '0x1001', g2: '0x1002', g3: '0x1003', g4: '0x1004' };
+const CH = { c1: '0x0010', c2: '0x0011', c3: '0x0012', c4: '0x0013', c5: '0x0014' };
 
-// Mesh in normal operation: CH1-3 talk to the gateway, CH4-6 relay through them.
+// Mesh in normal operation: CH1-3 talk to the gateway, CH4-5 relay through CH1-2.
 const NORMAL_PARENTS = {
   [CH.c1]: GW, [CH.c2]: GW, [CH.c3]: GW,
-  [CH.c4]: CH.c1, [CH.c5]: CH.c2, [CH.c6]: CH.c3,
+  [CH.c4]: CH.c1, [CH.c5]: CH.c2,
 };
-const NORMAL_GLD_CH = { [GLD.g1]: CH.c1, [GLD.g2]: CH.c2, [GLD.g3]: CH.c3 };
+const NORMAL_GLD_CH = { [GLD.g1]: CH.c1, [GLD.g2]: CH.c2, [GLD.g3]: CH.c3, [GLD.g4]: CH.c4 };
 
 const state = {
   chParent: { ...NORMAL_PARENTS },

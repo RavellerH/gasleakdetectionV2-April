@@ -50,9 +50,15 @@ schemas with identical models:
 | `prisma/schema.prisma` (SQLite, `file:./dev.db`) | local dev, `start.bat`/`start.sh`, demo | `prisma/migrations/` |
 | `prisma/mysql/schema.prisma` (MySQL/MariaDB, `DATABASE_URL`) | RU site server | `prisma/mysql/migrations/` |
 
+The handover MariaDB listens on **port 33306** (`handover/deployment.json`).
+Port 3306 on the source PC was an old XAMPP MySQL that the handover leaves
+untouched, so do not point the backend there.
+
 Use a separate database (e.g. `gasguard_ru`) on the same MariaDB server, not
-the PertaminaGLD `pertamina_gld` database, so the two applications never write
-to each other's tables:
+the PertaminaGLD `pertamina_gld` database (tables `gld_dataset`,
+`handover_files`, `handover_rows`), so the two applications never write to
+each other's tables. Create it as the MariaDB root user; the root password is
+in the handover bundle, never in this repo:
 
 ```sql
 CREATE DATABASE gasguard_ru CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -62,7 +68,7 @@ GRANT ALL PRIVILEGES ON gasguard_ru.* TO 'gasguard'@'localhost';
 
 ```bash
 cd apps/backend
-export DATABASE_URL="mysql://gasguard:<password>@127.0.0.1:3306/gasguard_ru"
+export DATABASE_URL="mysql://gasguard:<password>@127.0.0.1:33306/gasguard_ru"
 npm run prisma:deploy:mysql      # create / upgrade tables
 npm run build:mysql              # generate the MySQL client and build
 node prisma/seed-ru4-cilacap.js ../../deploy/ru4/devices.ru4.json

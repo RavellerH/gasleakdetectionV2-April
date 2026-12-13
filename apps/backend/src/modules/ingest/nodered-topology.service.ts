@@ -114,7 +114,7 @@ export class NodeRedTopologyService implements OnModuleInit, OnModuleDestroy {
       const seenAt = ageSec !== null ? new Date(now.getTime() - ageSec * 1000) : null;
       const parentHex = idHex(node.parent);
       const parent = parentHex ? byMac.get(parentHex) : undefined;
-      const linkRssi = node.parentLinkMetricValid !== false && typeof node.rssi === 'number' ? node.rssi : null;
+      const linkRssi = node.parentLinkMetricValid !== false && typeof node.rssi === 'number' && node.rssi < 0 && node.rssi > -200 ? node.rssi : null;
       const rssi = linkRssi ?? (typeof node.gatewayRssi === 'number' ? node.gatewayRssi : null);
       const network = {
         ...json(device.networkStats),
