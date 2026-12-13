@@ -35,7 +35,7 @@ interface MapProps {
 
 const DAY_MS = 86400000;
 const STEP_MS = 10 * 60000;
-const fmtTime = (t: number) => new Date(t).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtTime = (t: number) => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export function MapTab({ activeRU, devices, timeline, settings, selected, onSelect, onChanged, readOnly, mapTime, onMapTime }: MapProps) {
   const [readings, setReadings] = useState<Map<string, ReadingAt> | null>(null);

@@ -9,6 +9,7 @@ import {
 import { useConfig } from './config';
 
 export function useAuth() {
+  const { ruIds } = useConfig();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
@@ -26,6 +27,8 @@ export function useAuth() {
     try {
       const res = await login(email, password);
       if (!res.user || !res.token) return res.error || 'Invalid email or password';
+      const ru = (res.user.ruId || 'ALL').toUpperCase();
+      if (ru !== 'ALL' && !ruIds.includes(ru)) return `This account belongs to ${ru}, not this dashboard`;
       setAuthToken(res.token);
       localStorage.setItem('gld_token', res.token);
       localStorage.setItem('gld_user', JSON.stringify(res.user));

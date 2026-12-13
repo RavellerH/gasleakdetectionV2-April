@@ -3,7 +3,7 @@ import * as bcrypt from 'bcrypt';
 import { Device, DeviceLocation, BatteryMetrics, NetworkMetrics, CreateDeviceInput, UpdateDeviceInput, GasReading, DashboardStats, RuStats, TimelineEntry, Alert, BatteryDistEntry, NetworkQualityEntry, SystemSettings, UpdateSettingsInput, User, CreateUserInput, UpdateUserInput, LoginResult, AnalyticsStats, WeeklyTrendEntry, HeatmapEntry, SiteRanking, EventLog, CreateEventLogInput, SensorTimeline, TrendPoint, RuComparisonEntry, HeatmapCell, TopSensorEntry, FleetBatteryBucket, FleetNetworkBucket, FleetHealthStats, GatewayPullResult } from './device.model';
 import { gasClassName, riskLevelFor } from './gas-class';
 import { PrismaService } from '../prisma/prisma.service';
-import { signToken } from '../auth/auth';
+import { signToken, siteRu } from '../auth/auth';
 
 const BCRYPT_ROUNDS = 12;
 const isBcryptHash = (password: string): boolean => /^\$2[aby]\$/.test(password);
@@ -210,8 +210,8 @@ export class DeviceService {
 
   // --- USER MANAGEMENT ---
 
-  async users(): Promise<User[]> {
-    const userList = await this.prisma.user.findMany({ orderBy: { createdAt: 'desc' } });
+  async users(ruId = 'ALL'): Promise<User[]> {
+    const userList = await this.prisma.user.findMany({ where: ruId === 'ALL' ? {} : { ruId }, orderBy: { createdAt: 'desc' } });
     return userList.map(u => this.toSafeUser(u));
   }
 
@@ -261,10 +261,12 @@ export class DeviceService {
       }
     }
     if (!valid) return { error: 'Invalid email or password' };
+    const site = siteRu();
+    if (site && user.ruId !== 'ALL' && user.ruId.toUpperCase() !== site) return { error: 'This account belongs to another refinery unit' };
 
     this.rateLimitMap.delete(normalizedEmail);
     await this.prisma.eventLog.create({
-      data: { type: 'LOGIN', severity: 'INFO', operatorId: user.id, operatorEmail: user.email, message: `Operator ${user.email} signed in` }
+      data: { type: 'LOGIN', severity: 'INFO', ruId: user.ruId !== 'ALL' ? user.ruId : site ?? undefined, operatorId: user.id, operatorEmail: user.email, message: `Operator ${user.email} signed in` }
     });
     return {
       user: this.toSafeUser(user),
@@ -281,6 +283,20 @@ export class DeviceService {
       role: user.role,
       createdAt: user.createdAt.toISOString(),
     };
+  }
+
+  async userRu(id: string): Promise<string | null> {
+    return (await this.prisma.user.findUnique({ where: { id }, select: { ruId: true } }))?.ruId ?? null;
+  }
+
+  async deviceRu(id: string): Promise<string | null> {
+    return (await this.prisma.device.findUnique({ where: { id }, select: { ruId: true } }))?.ruId ?? null;
+  }
+
+  async eventRu(id: string): Promise<string | null> {
+    const e = await this.prisma.eventLog.findUnique({ where: { id }, select: { ruId: true, deviceId: true } });
+    if (!e) return null;
+    return e.ruId ?? (e.deviceId ? this.deviceRu(e.deviceId) : null);
   }
 
   // --- EVENT LOG ---
@@ -411,14 +427,15 @@ export class DeviceService {
 
   // --- DASHBOARD STATS ---
 
-  async getDashboardStats(): Promise<DashboardStats> {
+  async getDashboardStats(ruId = 'ALL'): Promise<DashboardStats> {
+    const ru = ruId === 'ALL' ? {} : { ruId };
     const [settings, allDevices, allReadings, alertEvents] = await Promise.all([
       this.getSettings(),
-      this.prisma.device.findMany(),
-      this.prisma.gasReading.findMany({ orderBy: { timestamp: 'desc' }, take: 500 }),
+      this.prisma.device.findMany({ where: ru }),
+      this.prisma.gasReading.findMany({ where: ruId === 'ALL' ? {} : { device: { ruId } }, orderBy: { timestamp: 'desc' }, take: 500 }),
       // Alarm Console = gas events from the event log, so acknowledgement survives refreshes.
       this.prisma.eventLog.findMany({
-        where: { type: { in: ['GAS_ALARM', 'THRESHOLD_BREACH'] } },
+        where: { type: { in: ['GAS_ALARM', 'THRESHOLD_BREACH'] }, ...ru },
         orderBy: { timestamp: 'desc' },
         take: 15,
       }),
@@ -526,7 +543,8 @@ export class DeviceService {
 
   private readonly RU_SITES = ['RU2', 'RU3', 'RU4', 'RU5', 'RU6', 'RU7'];
 
-  async getRuSites(): Promise<{ id: string }[]> {
+  async getRuSites(ruId = 'ALL'): Promise<{ id: string }[]> {
+    if (ruId !== 'ALL') return [{ id: ruId }];
     const devices = await this.prisma.device.findMany({ select: { ruId: true }, distinct: ['ruId'] });
     const ruIds = devices.map(d => d.ruId);
     return [...new Set([...this.RU_SITES, ...ruIds])].map(id => ({ id }));

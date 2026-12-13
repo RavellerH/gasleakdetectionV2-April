@@ -1,0 +1,11 @@
+{
+  "_comment": "RU VI Balongan device register. Basis: Rencana Instalasi rev 0.5 / Daftar Persiapan 9 Dec 2026 (2 GLD, CH-01 5 VDC under the WHB structure, CH-02 solar, 1 GW at the office carport). The 3 Nov allocation table listed 2 CH / 2 GW / 4 GLD = 2 GLD + 2 CH + 1 Gateway. macAddress must equal the PertaminaGLD nodeIdHex (GW 0x0001-0x000F, CH 0x0010-0x0FFF, GLD 0x1001-0xFEFF). Coordinates are placeholders around the refinery centre and parents are a planned mesh: replace node IDs, coordinates, areas and parents with the flashed IDs and surveyed values before go-live.",
+  "ruId": "RU6",
+  "devices": [
+    {"macAddress": "0x0001", "name": "RU6 GW-01", "deviceType": "GATEWAY", "area": "WHB", "parent": null, "location": { "lat": -6.3717, "lng": 108.3881 } },
+    {"macAddress": "0x0010", "name": "RU6 CH-01", "deviceType": "CLUSTER", "area": "WHB", "parent": "0x0001", "location": { "lat": -6.3717, "lng": 108.3887 } },
+    {"macAddress": "0x0011", "name": "RU6 CH-02", "deviceType": "CLUSTER", "area": "WHB", "parent": "0x0001", "location": { "lat": -6.3717, "lng": 108.3875 } },
+    {"macAddress": "0x1001", "name": "RU6 GLD-01", "deviceType": "SENSOR", "area": "WHB", "parent": "0x0010", "location": { "lat": -6.3717, "lng": 108.3888 } },
+    {"macAddress": "0x1002", "name": "RU6 GLD-02", "deviceType": "SENSOR", "area": "WHB", "parent": "0x0011", "location": { "lat": -6.3717, "lng": 108.3874 } }
+  ]
+}

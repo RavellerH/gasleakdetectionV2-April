@@ -132,10 +132,10 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 16 }}>
         <div className="gld-panel" style={card}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--t1)', marginBottom: 10 }}>Status Tiap Sensor</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--t1)', marginBottom: 10 }}>Sensor Status</div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-              <thead><tr>{['Sensor', 'Lokasi', 'Status', 'Hasil AI', 'Keyakinan', 'Level'].map(h => <th key={h} className="gld-th" style={{ padding: '6px 8px' }}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Sensor', 'Area', 'Status', 'AI Result', 'Confidence', 'Level'].map(h => <th key={h} className="gld-th" style={{ padding: '6px 8px' }}>{h}</th>)}</tr></thead>
               <tbody>
                 {devices.filter(d => d.type === 'SENSOR').map(d => {
                   const conf = gasAlertConfidence(d);
@@ -155,16 +155,16 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
               </tbody>
             </table>
           </div>
-          <div className="gld-mono" style={{ fontSize: 10, color: 'var(--t4)', marginTop: 8 }}>Level: 0 = Normal · 1 = Peringatan (≥{settings?.warningThreshold ?? 0.7}) · 2 = Alarm (≥{settings?.criticalThreshold ?? 0.8}) · klik baris untuk lihat di peta</div>
+          <div className="gld-mono" style={{ fontSize: 10, color: 'var(--t4)', marginTop: 8 }}>Level: 0 = Normal · 1 = Warning (≥{settings?.warningThreshold ?? 0.7}) · 2 = Alarm (≥{settings?.criticalThreshold ?? 0.8}) · click a row to show it on the map</div>
         </div>
         <div className="gld-panel" style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--t1)' }}>Alarm Timeline (terbaru)</div>
-            <button onClick={() => onTab('alerts')} style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>Semua alarm →</button>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--t1)' }}>Alarm Timeline (latest)</div>
+            <button onClick={() => onTab('alerts')} style={{ fontSize: 12, color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>All alarms →</button>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-              <thead><tr>{['Waktu', 'Sensor', 'Lokasi', 'Level', 'Status'].map(h => <th key={h} className="gld-th" style={{ padding: '6px 8px' }}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Time', 'Sensor', 'Area', 'Level', 'Status'].map(h => <th key={h} className="gld-th" style={{ padding: '6px 8px' }}>{h}</th>)}</tr></thead>
               <tbody>
                 {alerts.slice(0, 6).map(a => {
                   const d = byMac(a.device);
@@ -172,7 +172,7 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
                   const stCol = a.status === 'ACTIVE' ? '#E3242B' : a.status === 'ACKNOWLEDGED' ? 'var(--accent)' : 'var(--green)';
                   return (
                     <tr key={a.id} onClick={() => onShowOnMap(a.device, a.time)} style={{ cursor: 'pointer', borderBottom: '1px solid var(--divider)' }}>
-                      <td className="gld-mono" style={{ ...td, color: 'var(--t3)', whiteSpace: 'nowrap' }}>{new Date(a.time).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                      <td className="gld-mono" style={{ ...td, color: 'var(--t3)', whiteSpace: 'nowrap' }}>{new Date(a.time).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
                       <td style={td}><div style={{ fontWeight: 600, color: 'var(--t1)' }}>{d?.name ?? a.device}</div><div className="gld-mono" style={{ fontSize: 10, color: 'var(--t4)' }}>{a.device}</div></td>
                       <td style={{ ...td, color: 'var(--t2)' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><MapPin size={11} color={isCrit ? '#E3242B' : '#F2A50C'} />{d?.area || '—'}</span></td>
                       <td style={td}><span className="gld-mono" style={{ fontSize: 10, fontWeight: 800, color: isCrit ? '#E3242B' : '#F2A50C', border: `1px solid ${isCrit ? '#E3242B' : '#F2A50C'}`, padding: '1px 6px', borderRadius: 5 }}>{isCrit ? 'ALARM' : 'WARNING'}</span></td>
@@ -180,7 +180,7 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
                     </tr>
                   );
                 })}
-                {alerts.length === 0 && <tr><td colSpan={5} style={{ padding: 16, textAlign: 'center', color: 'var(--t4)' }}>Belum ada alarm.</td></tr>}
+                {alerts.length === 0 && <tr><td colSpan={5} style={{ padding: 16, textAlign: 'center', color: 'var(--t4)' }}>No alarms yet.</td></tr>}
               </tbody>
             </table>
           </div>

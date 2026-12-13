@@ -23,10 +23,10 @@ async function main() {
   const RU_DISTRIBUTION = {
     'RU2': { ch: 3, gw: 1, sns: 10, center: { lat:  1.6785, lng: 101.4725 } }, // Dumai, Riau
     'RU3': { ch: 3, gw: 1, sns: 4,  center: { lat: -2.9782, lng: 104.7994 } }, // Plaju, Palembang, South Sumatra
-    'RU4': { ch: 2, gw: 1, sns: 3,  center: { lat: -7.7196, lng: 108.9887 } }, // Cilacap, Central Java
+    'RU4': { ch: 2, gw: 1, sns: 3,  center: { lat: -7.7026, lng: 108.9972 } }, // Cilacap, Central Java
     'RU5': { ch: 1, gw: 1, sns: 2,  center: { lat: -1.2627, lng: 116.8162 } }, // Balikpapan, East Kalimantan
     'RU6': { ch: 2, gw: 2, sns: 4,  center: { lat: -6.3717, lng: 108.3881 } }, // Balongan, Indramayu, West Java
-    'RU7': { ch: 11, gw: 1, sns: 5, center: { lat: -1.3157, lng: 131.0332 } }  // Kasim, Sorong Regency, West Papua
+    'RU7': { ch: 11, gw: 1, sns: 5, center: { lat: -1.3135, lng: 131.0245 } }  // Kasim, Sorong Regency, West Papua
   };
 
   const allSensors = [];

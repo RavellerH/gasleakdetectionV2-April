@@ -39,7 +39,8 @@ Thumbs.db
 apps/ru-frontend/public/tiles/
 
 # RU device registers contain plant coordinates; keep out of this public repo
-deploy/ru4/devices.ru4.json
+deploy/ru*/devices.ru?.json
+deploy/credentials.local.md
 demo/digitalization-day/node_modules/
 demo/digitalization-day/logs/
 demo/digitalization-day/logs-run.txt

@@ -40,10 +40,10 @@ function useTheme() {
 
 function DashboardApp() {
   const config = useConfig();
-  const sites = config.allowAllSites ? ['ALL', ...config.ruIds] : config.ruIds;
-  const siteLabel = config.ruIds.length === 1 ? config.ruIds[0] : 'HQ';
-
   const { currentUser, isCheckingAuth, signIn, signOut } = useAuth();
+  const userRu = currentUser && currentUser.ruId && currentUser.ruId !== 'ALL' ? currentUser.ruId.toUpperCase() : null;
+  const sites = userRu ? [userRu] : config.allowAllSites ? ['ALL', ...config.ruIds] : config.ruIds;
+  const siteLabel = userRu ?? (config.ruIds.length === 1 ? config.ruIds[0] : 'HQ');
   const [darkMode, setDarkMode] = useTheme();
   const [tab, setTab] = useState('map');
   const [activeRU, setActiveRU] = useState(sites[0]);
@@ -54,16 +54,17 @@ function DashboardApp() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selected, setSelected] = useState<Device | null>(null);
   const [mapTime, setMapTime] = useState<number | null>(null);
+  useEffect(() => { setActiveRU(sites[0]); setSelected(null); }, [userRu]);
 
   const data = useDashboardData(currentUser, activeRU);
 
   const themeToggle = (
     <button onClick={() => setDarkMode(m => !m)}
-      title={darkMode ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
-      aria-label={darkMode ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
+      title={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
       style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 999, padding: '6px 12px', cursor: 'pointer', color: 'var(--t2)', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600 }}>
       {darkMode ? <Sun size={14} color="#F2A50C" /> : <Moon size={14} color="#0055B8" />}
-      {darkMode ? 'Terang' : 'Gelap'}
+      {darkMode ? 'Light' : 'Dark'}
     </button>
   );
 

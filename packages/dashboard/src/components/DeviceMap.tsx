@@ -681,8 +681,8 @@ export function DeviceMap({
         <button onClick={() => setShowTrend(v => !v)} title={showTrend?'Hide gas trend':'Show gas trend'} style={ctrlBtn(showTrend)}>
           <Flame size={13} /> TREND
         </button>
-        <button onClick={() => setSatellite(v => !v)} title={satellite ? 'Tampilkan peta jalan' : 'Tampilkan citra satelit (butuh internet)'} style={ctrlBtn(satellite)}>
-          <MapPin size={13} /> {satellite ? 'SATELIT' : 'PETA'}
+        <button onClick={() => setSatellite(v => !v)} title={satellite ? 'Show street map' : 'Show satellite imagery (needs internet)'} style={ctrlBtn(satellite)}>
+          <MapPin size={13} /> {satellite ? 'SATELLITE' : 'MAP'}
         </button>
         <button onClick={() => setShowTopology(v => !v)} title={showTopology?'Hide topology':'Show topology'} style={ctrlBtn(showTopology)}>
           <Share2 size={13} /> TOPO

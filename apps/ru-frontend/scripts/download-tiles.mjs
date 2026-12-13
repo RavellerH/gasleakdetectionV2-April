@@ -30,7 +30,7 @@ const RU_CENTERS = {
   RU4: { lat: -7.7196, lng: 108.9887 }, // Cilacap, Central Java
   RU5: { lat: -1.2627, lng: 116.8162 }, // Balikpapan, East Kalimantan
   RU6: { lat: -6.3717, lng: 108.3881 }, // Balongan, Indramayu
-  RU7: { lat: -1.3157, lng: 131.0332 }, // Kasim, Sorong
+  RU7: { lat: -1.3135, lng: 131.0245 }, // Kasim, Sorong
 };
 
 /* how many tiles around the site center to grab, per zoom (center ± pad) */

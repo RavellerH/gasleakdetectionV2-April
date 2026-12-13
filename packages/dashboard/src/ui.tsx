@@ -9,7 +9,7 @@ export const RU_CENTERS: Record<string, { lat: number; lng: number }> = {
   RU4: { lat: -7.7026, lng: 108.9972 }, // Cilacap, Central Java (site centroid)
   RU5: { lat: -1.2627, lng: 116.8162 }, // Balikpapan, East Kalimantan
   RU6: { lat: -6.3717, lng: 108.3881 }, // Balongan, Indramayu
-  RU7: { lat: -1.3157, lng: 131.0332 }, // Kasim, Sorong
+  RU7: { lat: -1.3135, lng: 131.0245 }, // Kasim, Sorong
 };
 
 export const RU_COLORS: Record<string, string> = { RU2: '#38bdf8', RU3: '#34d399', RU4: '#f59e0b', RU5: '#3b82f6', RU6: '#fb7185', RU7: '#22d3ee' };

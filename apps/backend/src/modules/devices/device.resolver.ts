@@ -1,9 +1,9 @@
-import { Args, Int, Mutation, Query, Resolver, Float } from '@nestjs/graphql';
+import { Args, Context, Int, Mutation, Query, Resolver, Float } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 import { CoordinatesInput, CreateDeviceInput, UpdateDeviceInput, Device, GasReading, DashboardStats, SystemSettings, UpdateSettingsInput, User, CreateUserInput, LoginResult, RuSite, SensorTimeline, GatewayPullResult } from './device.model';
 import { DeviceService } from './device.service';
 import { GatewayKeyGuard } from './gateway-key.guard';
-import { AdminGuard, GqlAuthGuard, IngestKeyGuard } from '../auth/auth';
+import { AdminGuard, GqlAuthGuard, IngestKeyGuard, allowedRu, assertRu, scopeRu, type AuthTokenPayload } from '../auth/auth';
 
 @Resolver(() => Device)
 export class DeviceResolver {
@@ -13,8 +13,8 @@ export class DeviceResolver {
 
   @Query(() => DashboardStats)
   @UseGuards(GqlAuthGuard)
-  async getDashboardStats(): Promise<DashboardStats> {
-    return this.deviceService.getDashboardStats();
+  async getDashboardStats(@Context('user') user: AuthTokenPayload): Promise<DashboardStats> {
+    return this.deviceService.getDashboardStats(allowedRu(user));
   }
 
   @Query(() => SystemSettings)
@@ -44,16 +44,19 @@ export class DeviceResolver {
   @Query(() => [Device])
   @UseGuards(GqlAuthGuard)
   async devices(
-    @Args('ruId', { type: () => String }) ruId: string
+    @Args('ruId', { type: () => String }) ruId: string,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<Device[]> {
-    return this.deviceService.findAll(ruId);
+    return this.deviceService.findAll(scopeRu(user, ruId));
   }
 
   @Mutation(() => Device)
   @UseGuards(GqlAuthGuard, AdminGuard)
   async createDevice(
-    @Args('input') input: CreateDeviceInput
+    @Args('input') input: CreateDeviceInput,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<Device> {
+    assertRu(user, input.ruId);
     return this.deviceService.create(input);
   }
 
@@ -61,8 +64,10 @@ export class DeviceResolver {
   @UseGuards(GqlAuthGuard, AdminGuard)
   async updateDeviceLocation(
     @Args('deviceId', { type: () => String }) deviceId: string,
-    @Args('location') location: CoordinatesInput
+    @Args('location') location: CoordinatesInput,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<Device | null> {
+    assertRu(user, await this.deviceService.deviceRu(deviceId));
     return this.deviceService.updateLocation(deviceId, location);
   }
 
@@ -70,8 +75,10 @@ export class DeviceResolver {
   @UseGuards(GqlAuthGuard, AdminGuard)
   async updateDeviceName(
     @Args('deviceId', { type: () => String }) deviceId: string,
-    @Args('name', { type: () => String }) name: string
+    @Args('name', { type: () => String }) name: string,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<Device | null> {
+    assertRu(user, await this.deviceService.deviceRu(deviceId));
     return this.deviceService.updateName(deviceId, name);
   }
 
@@ -79,7 +86,9 @@ export class DeviceResolver {
   @UseGuards(GqlAuthGuard, AdminGuard)
   async deleteDevice(
     @Args('id', { type: () => String }) id: string,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<boolean> {
+    assertRu(user, await this.deviceService.deviceRu(id));
     return this.deviceService.deleteDevice(id);
   }
 
@@ -88,7 +97,10 @@ export class DeviceResolver {
   async updateDevice(
     @Args('id', { type: () => String }) id: string,
     @Args('input', { type: () => UpdateDeviceInput }) input: UpdateDeviceInput,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<Device> {
+    assertRu(user, await this.deviceService.deviceRu(id));
+    if (input.ruId !== undefined) assertRu(user, input.ruId);
     return this.deviceService.updateDevice(id, input);
   }
 
@@ -96,8 +108,9 @@ export class DeviceResolver {
   @UseGuards(GqlAuthGuard)
   async sensorTimeline(
     @Args('ruId', { type: () => String }) ruId: string,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<SensorTimeline[]> {
-    return this.deviceService.getSensorTimeline(ruId);
+    return this.deviceService.getSensorTimeline(scopeRu(user, ruId));
   }
 
   @Query(() => [GasReading])
@@ -105,8 +118,9 @@ export class DeviceResolver {
   async readingsAt(
     @Args('ruId', { type: () => String }) ruId: string,
     @Args('at', { type: () => String }) at: string,
+    @Context('user') user: AuthTokenPayload,
   ): Promise<GasReading[]> {
-    return this.deviceService.getReadingsAt(ruId, new Date(at));
+    return this.deviceService.getReadingsAt(scopeRu(user, ruId), new Date(at));
   }
 
   @UseGuards(GatewayKeyGuard)

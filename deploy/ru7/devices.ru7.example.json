@@ -1,0 +1,23 @@
+{
+  "_comment": "RU VII Kasim device register. Basis: device allocation table 3 Nov 2026 (GLD Report V2 dec:223) = 5 GLD + 11 CH + 1 Gateway. macAddress must equal the PertaminaGLD nodeIdHex (GW 0x0001-0x000F, CH 0x0010-0x0FFF, GLD 0x1001-0xFEFF). Coordinates are placeholders around the refinery centre and parents are a planned mesh: replace node IDs, coordinates, areas and parents with the flashed IDs and surveyed values before go-live.",
+  "ruId": "RU7",
+  "devices": [
+    {"macAddress": "0x0001", "name": "RU7 GW-01", "deviceType": "GATEWAY", "area": "TBD", "parent": null, "location": { "lat": -1.3135, "lng": 131.0245 } },
+    {"macAddress": "0x0010", "name": "RU7 CH-01", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0001", "location": { "lat": -1.3135, "lng": 131.0251 } },
+    {"macAddress": "0x0011", "name": "RU7 CH-02", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0001", "location": { "lat": -1.3132, "lng": 131.025 } },
+    {"macAddress": "0x0012", "name": "RU7 CH-03", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0001", "location": { "lat": -1.313, "lng": 131.0247 } },
+    {"macAddress": "0x0013", "name": "RU7 CH-04", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0010", "location": { "lat": -1.3129, "lng": 131.0244 } },
+    {"macAddress": "0x0014", "name": "RU7 CH-05", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0011", "location": { "lat": -1.313, "lng": 131.0241 } },
+    {"macAddress": "0x0015", "name": "RU7 CH-06", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0012", "location": { "lat": -1.3133, "lng": 131.0239 } },
+    {"macAddress": "0x0016", "name": "RU7 CH-07", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0010", "location": { "lat": -1.3138, "lng": 131.0236 } },
+    {"macAddress": "0x0017", "name": "RU7 CH-08", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0011", "location": { "lat": -1.3142, "lng": 131.0239 } },
+    {"macAddress": "0x0018", "name": "RU7 CH-09", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0012", "location": { "lat": -1.3144, "lng": 131.0244 } },
+    {"macAddress": "0x0019", "name": "RU7 CH-10", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0010", "location": { "lat": -1.3143, "lng": 131.0249 } },
+    {"macAddress": "0x001A", "name": "RU7 CH-11", "deviceType": "CLUSTER", "area": "TBD", "parent": "0x0011", "location": { "lat": -1.314, "lng": 131.0253 } },
+    {"macAddress": "0x1001", "name": "RU7 GLD-01", "deviceType": "SENSOR", "area": "TBD", "parent": "0x0010", "location": { "lat": -1.3135, "lng": 131.0252 } },
+    {"macAddress": "0x1002", "name": "RU7 GLD-02", "deviceType": "SENSOR", "area": "TBD", "parent": "0x0011", "location": { "lat": -1.3131, "lng": 131.025 } },
+    {"macAddress": "0x1003", "name": "RU7 GLD-03", "deviceType": "SENSOR", "area": "TBD", "parent": "0x0012", "location": { "lat": -1.3129, "lng": 131.0246 } },
+    {"macAddress": "0x1004", "name": "RU7 GLD-04", "deviceType": "SENSOR", "area": "TBD", "parent": "0x0013", "location": { "lat": -1.313, "lng": 131.0243 } },
+    {"macAddress": "0x1005", "name": "RU7 GLD-05", "deviceType": "SENSOR", "area": "TBD", "parent": "0x0014", "location": { "lat": -1.3131, "lng": 131.0241 } }
+  ]
+}

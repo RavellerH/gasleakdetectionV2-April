@@ -6,10 +6,10 @@ import { MiniLocationMap, locationText } from '../components/MiniLocationMap';
 
 export function agoText(iso: string) {
   const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (m < 1 || isNaN(m)) return 'baru saja';
-  if (m < 60) return `${m} mnt lalu`;
+  if (m < 1 || isNaN(m)) return 'just now';
+  if (m < 60) return `${m} min ago`;
   const h = Math.floor(m / 60);
-  return h < 24 ? `${h} jam lalu` : `${Math.floor(h / 24)} hari lalu`;
+  return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`;
 }
 
 interface Props {
@@ -32,7 +32,7 @@ export function AlarmBanner({ alarm, activeCount, devices, onShowOnMap, onAcknow
           <span className="gld-mono" style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: '#fff', background: col, padding: '3px 9px', borderRadius: 6 }}>{crit ? 'ALARM' : 'PERINGATAN'}</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--t1)' }}>{d?.name ?? alarm.device}</span>
           <span className="gld-mono" style={{ fontSize: 12, color: 'var(--t3)' }}>{alarm.device} · {alarm.ru} · {agoText(alarm.time)}</span>
-          {activeCount > 1 && <span style={{ fontSize: 11, color: 'var(--t3)' }}>+{activeCount - 1} alarm aktif lain</span>}
+          {activeCount > 1 && <span style={{ fontSize: 11, color: 'var(--t3)' }}>+{activeCount - 1} more active alarms</span>}
         </div>
         <div style={{ fontSize: 13, color: 'var(--t2)', marginTop: 4 }}>{alarm.message}</div>
         <div style={{ fontSize: 13, color: 'var(--t1)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
@@ -40,7 +40,7 @@ export function AlarmBanner({ alarm, activeCount, devices, onShowOnMap, onAcknow
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => onShowOnMap(alarm.device, alarm.time)} style={{ background: col, color: '#fff', padding: '8px 14px', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> Lihat lokasi</button>
+        <button onClick={() => onShowOnMap(alarm.device, alarm.time)} style={{ background: col, color: '#fff', padding: '8px 14px', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> Show on map</button>
         {onAcknowledge && (
           <button onClick={() => onAcknowledge(alarm.id)} style={{ background: 'var(--card-bg)', color: 'var(--t1)', padding: '8px 14px', border: '1px solid var(--card-border)', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Acknowledge</button>
         )}

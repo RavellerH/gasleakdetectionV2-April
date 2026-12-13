@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import jwt from 'jsonwebtoken';
 
@@ -19,6 +19,29 @@ function jwtSecret(): string {
     throw new Error('A non-default JWT_SECRET is required when NODE_ENV=production');
   }
   return DEV_JWT_SECRET;
+}
+
+export function siteRu(): string | null {
+  return process.env.RU_ID?.trim().toUpperCase() || null;
+}
+
+/** The RU a user may see: the site's RU on an RU server, else the user's own RU, else ALL (HQ). */
+export function allowedRu(user: AuthTokenPayload): string {
+  return siteRu() ?? (user.ruId && user.ruId !== 'ALL' ? user.ruId.toUpperCase() : 'ALL');
+}
+
+/** Resolve a requested RU filter against what the user may see. */
+export function scopeRu(user: AuthTokenPayload, requested?: string | null): string {
+  const allowed = allowedRu(user);
+  const req = (requested || 'ALL').toUpperCase();
+  if (allowed === 'ALL') return req;
+  if (req !== 'ALL' && req !== allowed) throw new ForbiddenException(`No access to ${req}`);
+  return allowed;
+}
+
+export function assertRu(user: AuthTokenPayload, ruId: string | null | undefined): void {
+  const allowed = allowedRu(user);
+  if (allowed !== 'ALL' && (ruId || '').toUpperCase() !== allowed) throw new ForbiddenException(`No access to ${ruId || 'this item'}`);
 }
 
 export function signToken(payload: AuthTokenPayload): string {

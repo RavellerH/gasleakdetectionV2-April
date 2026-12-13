@@ -27,7 +27,7 @@ export function MiniLocationMap({ devices, focusMac, width = 220, height = 132 }
 
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img"
-      aria-label={focus ? `Lokasi ${focus.name}` : 'Lokasi perangkat'}
+      aria-label={focus ? `Location of ${focus.name}` : 'Device location'}
       style={{ display: 'block', background: 'var(--input-bg)', borderRadius: 10, border: '1px solid var(--card-border)', flexShrink: 0 }}>
       <style>{`@keyframes mlm-ping { 0% { r: 7; opacity: .8 } 100% { r: 20; opacity: 0 } } .mlm-ping { animation: mlm-ping 1.4s ease-out infinite } @media (prefers-reduced-motion: reduce) { .mlm-ping { animation: none } }`}</style>
       {pts.map(d => {
@@ -56,15 +56,15 @@ export function MiniLocationMap({ devices, focusMac, width = 220, height = 132 }
           </g>
         );
       })()}
-      <text x={6} y={height - 6} fontSize={8} fill="var(--t4)" fontFamily="'Geist Mono', monospace">skematis · N↑</text>
+      <text x={6} y={height - 6} fontSize={8} fill="var(--t4)" fontFamily="'Geist Mono', monospace">schematic · N↑</text>
     </svg>
   );
 }
 
 /* "SRU perimeter · -7.72020, 108.98930 · via CH 0x0012" */
 export function locationText(d: Device | undefined): string {
-  if (!d) return 'Lokasi tidak diketahui';
-  const parts = [d.area || 'Area belum diisi'];
+  if (!d) return 'Location unknown';
+  const parts = [d.area || 'Area not set'];
   if (d.location && (d.location.lat !== 0 || d.location.lng !== 0)) parts.push(`${d.location.lat.toFixed(5)}, ${d.location.lng.toFixed(5)}`);
   if (d.parentMac) parts.push(`via ${d.parentMac}`);
   return parts.join(' · ');
