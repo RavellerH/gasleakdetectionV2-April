@@ -6,6 +6,7 @@ COPY apps/backend/package.json ./apps/backend/
 COPY apps/frontend/package.json ./apps/frontend/
 COPY apps/ru-frontend/package.json ./apps/ru-frontend/
 COPY apps/gateway/package.json ./apps/gateway/
+COPY packages/dashboard/package.json ./packages/dashboard/
 
 RUN npm install
 

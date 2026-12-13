@@ -6,9 +6,11 @@ COPY apps/backend/package.json ./apps/backend/
 COPY apps/frontend/package.json ./apps/frontend/
 COPY apps/ru-frontend/package.json ./apps/ru-frontend/
 COPY apps/gateway/package.json ./apps/gateway/
+COPY packages/dashboard/package.json ./packages/dashboard/
 
 RUN npm install
 
+COPY packages/dashboard ./packages/dashboard
 COPY apps/ru-frontend ./apps/ru-frontend
 WORKDIR /app/apps/ru-frontend
 

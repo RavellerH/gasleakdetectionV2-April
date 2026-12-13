@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import './globals.css';
+import '@gas-leak/dashboard/styles.css';
 
 export const metadata = {
   title: 'GLD System v.2 — Gas Leak Detection Monitoring',

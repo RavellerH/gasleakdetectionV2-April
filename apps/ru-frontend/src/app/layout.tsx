@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { DM_Sans, Geist_Mono } from 'next/font/google';
-import './globals.css';
+import '@gas-leak/dashboard/styles.css';
 
 const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', weight: ['300', '400', '500', '600', '700'] });
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', weight: ['400', '500', '700'] });

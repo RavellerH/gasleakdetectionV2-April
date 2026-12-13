@@ -4,6 +4,7 @@
   "private": true,
   "description": "Gas Leak Detector multi-RU monitoring platform - monorepo (backend + frontend) based on Gas-Leak-Design-v2.1.md",
   "workspaces": [
+    "packages/*",
     "apps/backend",
     "apps/frontend",
     "apps/ru-frontend",
