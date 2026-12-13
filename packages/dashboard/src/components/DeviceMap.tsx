@@ -106,6 +106,10 @@ const DASH_STEPS = [
   [0,0.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,0.5],
 ];
 
+const TOPO_GOOD = '#A9CB3C';
+const TOPO_WARN = '#F2A50C';
+const TOPO_POOR = '#9AA8BF';
+
 const ALL_RU_BOUNDS: [[number, number], [number, number]] = [[100.5, -8.5], [132, 2.5]];
 
 /* ── Cluster card marker ─────────────────────────────────── */
@@ -408,16 +412,26 @@ export function DeviceMap({
         {/* ── Topology lines (hidden below zoom 11) ── */}
         <Source id="topology" type="geojson" data={topologyGeoJSON as any}>
           <Layer
+            id="topo-casing"
+            source="topology"
+            type="line"
+            layout={{ 'line-cap':'round', 'line-join':'round' }}
+            paint={{
+              'line-color':   '#050b16',
+              'line-width':   ['interpolate', ['linear'], ['zoom'], 11, ['match', ['get', 'lineType'], 'gw-ch', 5, 4], 18, ['match', ['get', 'lineType'], 'gw-ch', 9, 7]],
+              'line-opacity': topoVisible ? 0.55 : 0,
+            }}
+          />
+          <Layer
             id="topo-gw-ch"
             source="topology"
             type="line"
             filter={['==', ['get', 'lineType'], 'gw-ch']}
             layout={{ 'line-cap':'round', 'line-join':'round' }}
             paint={{
-              'line-color':   ['step', ['get', 'health'], '#64748b', 40, '#f59e0b', 70, '#6E9E1F'],
-              'line-width':   2.5,
-              'line-opacity': topoVisible ? 0.85 : 0,
-              'line-blur':    0.5,
+              'line-color':   ['step', ['get', 'health'], TOPO_POOR, 40, TOPO_WARN, 70, TOPO_GOOD],
+              'line-width':   ['interpolate', ['linear'], ['zoom'], 11, 3, 18, 5],
+              'line-opacity': topoVisible ? 1 : 0,
             }}
           />
           <Layer
@@ -427,10 +441,9 @@ export function DeviceMap({
             filter={['==', ['get', 'lineType'], 'ch-sns']}
             layout={{ 'line-cap':'round', 'line-join':'round' }}
             paint={{
-              'line-color':   ['step', ['get', 'health'], '#64748b', 40, '#f59e0b', 70, '#6E9E1F'],
-              'line-width':   1.5,
-              'line-opacity': topoVisible ? 0.65 : 0,
-              'line-blur':    0.3,
+              'line-color':   ['step', ['get', 'health'], TOPO_POOR, 40, TOPO_WARN, 70, TOPO_GOOD],
+              'line-width':   ['interpolate', ['linear'], ['zoom'], 11, 2, 18, 3.5],
+              'line-opacity': topoVisible ? 0.95 : 0,
             }}
           />
         </Source>
@@ -722,7 +735,7 @@ export function DeviceMap({
         {topoVisible && (
           <>
             <span style={{ width:1, height:14, background:'rgba(255,255,255,0.1)' }} />
-            {([['#6E9E1F','Good'],['#f59e0b','Warn'],['#64748b','Poor']] as [string,string][]).map(([c,l]) => (
+            {([[TOPO_GOOD,'Good'],[TOPO_WARN,'Warn'],[TOPO_POOR,'Poor']] as [string,string][]).map(([c,l]) => (
               <div key={l} style={{ display:'flex', alignItems:'center', gap:4 }}>
                 <span style={{ width:16, height:2.5, background:c, borderRadius:2, display:'block' }} />
                 <span style={{ fontSize:10, color:'var(--t4)', fontFamily:"'Geist Mono', monospace" }}>{l}</span>
