@@ -53,6 +53,7 @@ function DashboardApp() {
   const [sortCol, setSortCol] = useState('health');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selected, setSelected] = useState<Device | null>(null);
+  const [mapTime, setMapTime] = useState<number | null>(null);
 
   const data = useDashboardData(currentUser, activeRU);
 
@@ -81,9 +82,10 @@ function DashboardApp() {
   const globalActive = alerts.filter(a => a.status === 'ACTIVE').length;
   const onStatus = config.readOnly ? undefined : data.updateAlertStatus;
 
-  const showOnMap = (mac: string) => {
+  const showOnMap = (mac: string, time?: string) => {
     const d = devices.find(x => x.macAddress === mac);
     if (d) setSelected(d);
+    setMapTime(time ? Date.parse(time) + 60000 : null);
     setTab('map');
   };
 
@@ -141,7 +143,8 @@ function DashboardApp() {
           )}
           {tab === 'map' && (
             <MapTab activeRU={activeRU} devices={devices} timeline={data.timeline} settings={settings} selected={selected}
-              onSelect={setSelected} onChanged={data.loadDevices} readOnly={config.readOnly} />
+              onSelect={setSelected} onChanged={data.loadDevices} readOnly={config.readOnly}
+              mapTime={mapTime} onMapTime={setMapTime} />
           )}
           {tab === 'layout' && (
             <LayoutTab activeRU={activeRU} devices={devices} listDevices={listDevices} onSelect={setSelected} mesh={config.mesh} currentUser={currentUser} />

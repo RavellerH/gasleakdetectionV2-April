@@ -9,7 +9,7 @@ interface Props {
   alerts: Alert[];
   activeCount: number;
   devices: Device[];
-  onShowOnMap: (mac: string) => void;
+  onShowOnMap: (mac: string, time?: string) => void;
   onStatus?: (id: string, status: string) => void;
 }
 
@@ -52,7 +52,7 @@ export function AlertsTab({ alerts, activeCount, devices, onShowOnMap, onStatus 
             </div>
             <div style={{ display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
               {a.status !== 'RESOLVED' && <MiniLocationMap devices={devices} focusMac={a.device} width={150} height={84} />}
-              <button onClick={() => onShowOnMap(a.device)} style={{ background: 'var(--card-bg)', color: 'var(--t1)', padding: '5px 12px', border: '1px solid var(--card-border)', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}><MapPin size={12} /> Peta</button>
+              <button onClick={() => onShowOnMap(a.device, a.time)} style={{ background: 'var(--card-bg)', color: 'var(--t1)', padding: '5px 12px', border: '1px solid var(--card-border)', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}><MapPin size={12} /> Peta</button>
               {onStatus && a.status === 'ACTIVE' && <button onClick={() => onStatus(a.id, 'ACKNOWLEDGED')} style={{ ...actionBtn, color: '#2E7AE0' }}>Acknowledge</button>}
               {a.status === 'RESOLVED' && <span className="gld-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', padding: '5px 4px' }}>RESOLVED{a.notes ? ` · ${a.notes.replace(/^Resolved by /, '')}` : ''}</span>}
               {onStatus && a.status !== 'RESOLVED' && <button onClick={() => onStatus(a.id, 'RESOLVED')} style={{ ...actionBtn, color: 'var(--green)' }}>Resolve</button>}

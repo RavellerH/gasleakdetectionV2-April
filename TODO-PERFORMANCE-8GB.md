@@ -60,9 +60,9 @@ The dashboard will often be opened on the server PC itself (software WebGL) or o
       Fixed: satellite source `maxzoom: 18`, overzoomed beyond.
 - [x] RU4 example coordinates sat in the mangrove ~2 km SW of the refinery. Moved onto the refinery
       (still placeholders — replace with surveyed positions).
-- [ ] **Backend and gateway share one generated Prisma client** (root `node_modules/.prisma`, hoisted by
-      npm workspaces). Whichever ran `prisma generate` last wins; the other app then reads the wrong
-      schema/DB on restart. Give each its own `output` in `generator client`.
+- [ ] The root `node_modules/.prisma/client` is a stale gateway build from Aug 2026. The apps don't use it
+      (each imports its own `generated/prisma-client`), but ad-hoc scripts that `require('@prisma/client')`
+      hit the gateway DB. Point scripts at `apps/backend/generated/prisma-client`.
 - [ ] **Map imagery licence.** Esri World Imagery and Google tiles both need a paid/commercial licence for
       a Pertamina production system and an internet connection. Preferred: Pertamina's own orthophoto/drone
       GeoTIFF of each refinery → `gdal2tiles` → `public/tiles` (offline, no licence, sharper, current).

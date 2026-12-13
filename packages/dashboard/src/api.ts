@@ -655,3 +655,22 @@ export async function fetchSensorTimeline(ruId: string): Promise<SensorTimeline[
   );
   return data.sensorTimeline;
 }
+
+export interface ReadingAt {
+  deviceId: string;
+  confidence: number;
+  aiClass: number;
+  gasName: string;
+  timestamp: string;
+}
+
+const READINGS_AT_QUERY = /* GraphQL */ `
+  query ReadingsAt($ruId: String!, $at: String!) {
+    readingsAt(ruId: $ruId, at: $at) { deviceId confidence aiClass gasName timestamp }
+  }
+`;
+
+export async function fetchReadingsAt(ruId: string, at: Date): Promise<ReadingAt[]> {
+  const data = await graphqlClient.request<{ readingsAt: ReadingAt[] }>(READINGS_AT_QUERY, { ruId, at: at.toISOString() });
+  return data.readingsAt;
+}

@@ -12,7 +12,7 @@ interface Props {
   stats: DashboardStats | null;
   timeline: SensorTimeline[];
   settings: SystemSettings | null;
-  onShowOnMap: (mac: string) => void;
+  onShowOnMap: (mac: string, time?: string) => void;
   onTab: (key: string) => void;
 }
 
@@ -171,7 +171,7 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
                   const isCrit = a.severity === 'CRITICAL';
                   const stCol = a.status === 'ACTIVE' ? '#E3242B' : a.status === 'ACKNOWLEDGED' ? 'var(--accent)' : 'var(--green)';
                   return (
-                    <tr key={a.id} onClick={() => onShowOnMap(a.device)} style={{ cursor: 'pointer', borderBottom: '1px solid var(--divider)' }}>
+                    <tr key={a.id} onClick={() => onShowOnMap(a.device, a.time)} style={{ cursor: 'pointer', borderBottom: '1px solid var(--divider)' }}>
                       <td className="gld-mono" style={{ ...td, color: 'var(--t3)', whiteSpace: 'nowrap' }}>{new Date(a.time).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
                       <td style={td}><div style={{ fontWeight: 600, color: 'var(--t1)' }}>{d?.name ?? a.device}</div><div className="gld-mono" style={{ fontSize: 10, color: 'var(--t4)' }}>{a.device}</div></td>
                       <td style={{ ...td, color: 'var(--t2)' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><MapPin size={11} color={isCrit ? '#E3242B' : '#F2A50C'} />{d?.area || '—'}</span></td>

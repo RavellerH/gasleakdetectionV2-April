@@ -100,6 +100,15 @@ export class DeviceResolver {
     return this.deviceService.getSensorTimeline(ruId);
   }
 
+  @Query(() => [GasReading])
+  @UseGuards(GqlAuthGuard)
+  async readingsAt(
+    @Args('ruId', { type: () => String }) ruId: string,
+    @Args('at', { type: () => String }) at: string,
+  ): Promise<GasReading[]> {
+    return this.deviceService.getReadingsAt(ruId, new Date(at));
+  }
+
   @UseGuards(GatewayKeyGuard)
   @Query(() => GatewayPullResult)
   async gatewayPull(

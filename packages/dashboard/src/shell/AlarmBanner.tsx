@@ -16,7 +16,7 @@ interface Props {
   alarm: Alert;
   activeCount: number;
   devices: Device[];
-  onShowOnMap: (mac: string) => void;
+  onShowOnMap: (mac: string, time?: string) => void;
   onAcknowledge?: (id: string) => void;
 }
 
@@ -40,7 +40,7 @@ export function AlarmBanner({ alarm, activeCount, devices, onShowOnMap, onAcknow
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => onShowOnMap(alarm.device)} style={{ background: col, color: '#fff', padding: '8px 14px', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> Lihat lokasi</button>
+        <button onClick={() => onShowOnMap(alarm.device, alarm.time)} style={{ background: col, color: '#fff', padding: '8px 14px', border: 'none', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><MapPin size={14} /> Lihat lokasi</button>
         {onAcknowledge && (
           <button onClick={() => onAcknowledge(alarm.id)} style={{ background: 'var(--card-bg)', color: 'var(--t1)', padding: '8px 14px', border: '1px solid var(--card-border)', borderRadius: 9, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Acknowledge</button>
         )}

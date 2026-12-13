@@ -377,6 +377,18 @@ export class DeviceService {
     });
   }
 
+  async getReadingsAt(ruId: string, at: Date) {
+    const where: any = { deviceType: 'SENSOR' };
+    if (ruId && ruId !== 'ALL') where.ruId = ruId;
+    const sensors = await this.prisma.device.findMany({
+      where,
+      include: { readings: { where: { timestamp: { lte: at, gt: new Date(at.getTime() - 3600000) } }, orderBy: { timestamp: 'desc' }, take: 1 } },
+    });
+    return sensors.flatMap(s => s.readings.map(r => ({
+      id: r.id, deviceId: r.deviceId, confidence: r.confidence, aiClass: r.aiClass, gasName: gasClassName(r.aiClass), riskLevel: r.riskLevel, timestamp: r.timestamp,
+    })));
+  }
+
   // --- SETTINGS ---
 
   async getSettings(): Promise<SystemSettings> {
