@@ -29,7 +29,7 @@ export function AlarmBanner({ alarm, activeCount, devices, onShowOnMap, onAcknow
       <MiniLocationMap devices={devices} focusMac={alarm.device} width={170} height={96} />
       <div style={{ flex: 1, minWidth: 240 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span className="gld-mono" style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: '#fff', background: col, padding: '3px 9px', borderRadius: 6 }}>{crit ? 'ALARM' : 'PERINGATAN'}</span>
+          <span className="gld-mono" style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: '#fff', background: col, padding: '3px 9px', borderRadius: 6 }}>{crit ? 'ALARM' : 'WARNING'}</span>
           <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--t1)' }}>{d?.name ?? alarm.device}</span>
           <span className="gld-mono" style={{ fontSize: 12, color: 'var(--t3)' }}>{alarm.device} · {alarm.ru} · {agoText(alarm.time)}</span>
           {activeCount > 1 && <span style={{ fontSize: 11, color: 'var(--t3)' }}>+{activeCount - 1} more active alarms</span>}

@@ -284,7 +284,7 @@ export function DeviceMap({
     if (ruId === 'ALL') {
       if (lastCenteredRu.current !== 'ALL') {
         lastCenteredRu.current = 'ALL';
-        mapRef.current.fitBounds(ALL_RU_BOUNDS, { padding: { top: 60, bottom: 60, left: 60, right: showTrend ? 360 : 60 }, pitch:0, bearing:0, duration:1800, essential:true });
+        mapRef.current.fitBounds(ALL_RU_BOUNDS, { padding: { top: 60, bottom: 60, left: 60, right: showTrend ? 460 : 110 }, pitch:0, bearing:0, duration:1800, essential:true });
       }
       return;
     }
@@ -387,7 +387,7 @@ export function DeviceMap({
         ref={mapRef}
         initialViewState={ruCenter
           ? { longitude: ruCenter.lng, latitude: ruCenter.lat, zoom: initialZoom, pitch: 55, bearing: -17 }
-          : { bounds: ALL_RU_BOUNDS, fitBoundsOptions: { padding: { top: 60, bottom: 60, left: 60, right: 360 } }, pitch: 0, bearing: 0 }}
+          : { bounds: ALL_RU_BOUNDS, fitBoundsOptions: { padding: { top: 60, bottom: 60, left: 60, right: 460 } }, pitch: 0, bearing: 0 }}
         style={{ width:'100%', height:'100%' }}
         mapStyle={mapStyle}
         onMoveEnd={(e) => syncView(e.target)}

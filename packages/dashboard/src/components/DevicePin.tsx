@@ -16,12 +16,13 @@ const ANIM = `
   @keyframes pulse-ring { 0%,100% { transform:scale(1); opacity:.7; } 50% { transform:scale(1.9); opacity:0; } }
 `;
 
-function HealthBar({ pct, w }: { pct: number; w: number }) {
-  const bg = pct >= 70 ? 'var(--accent)' : pct >= 40 ? 'var(--warning)' : 'var(--danger)';
+function HealthBadge({ pct }: { pct: number }) {
+  if (pct >= 70) return null;
   return (
-    <div style={{ position:'absolute', bottom:-7, left:'50%', transform:'translateX(-50%)', width:w, height:3, background:'var(--card-border)', borderRadius:2, overflow:'hidden', zIndex:5, boxShadow:'0 0 0 1px var(--sidebar-bg)' }}>
-      <div style={{ width:`${pct}%`, height:'100%', background:bg }} />
-    </div>
+    <div
+      title={`Health ${pct}%`}
+      style={{ position:'absolute', top:-3, right:-3, width:9, height:9, borderRadius:'50%', zIndex:6, background: pct >= 40 ? 'var(--warning)' : 'var(--danger)', boxShadow:'0 0 0 2px var(--pin-bg)' }}
+    />
   );
 }
 
@@ -41,9 +42,9 @@ export function DevicePin({
 
   const body = (s: number, radius: number | string, rotate = false) => ({
     width: s, height: s, borderRadius: radius,
-    background: isAlert ? status : 'var(--sidebar-bg)',
+    background: isAlert ? status : 'var(--pin-bg)',
     border: `2px solid ${status}`,
-    boxShadow: `0 0 0 1px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.55), 0 0 12px color-mix(in srgb, ${status} 55%, transparent)`,
+    boxShadow: `0 0 0 1.5px var(--pin-halo), var(--pin-shadow), 0 0 ${isAlert ? '14px' : 'var(--pin-glow)'} color-mix(in srgb, ${status} 55%, transparent)`,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     position: 'relative' as const, zIndex: 2,
     transform: rotate ? 'rotate(45deg)' : undefined,
@@ -62,7 +63,7 @@ export function DevicePin({
         <div style={body(s, 10)}>
           <Wifi size={Math.round(s * 0.5)} color={iconColor} strokeWidth={2.4} />
         </div>
-        <HealthBar pct={healthScore} w={s * 0.8} />
+        <HealthBadge pct={healthScore} />
       </div>
     );
   }
@@ -78,7 +79,7 @@ export function DevicePin({
             <Network size={Math.round(s * 0.55)} color={iconColor} strokeWidth={2.4} />
           </div>
         </div>
-        <HealthBar pct={healthScore} w={s * 0.9} />
+        <HealthBadge pct={healthScore} />
       </div>
     );
   }
@@ -90,7 +91,7 @@ export function DevicePin({
       <div style={body(size, '50%')}>
         <Radio size={Math.round(size * 0.58)} color={iconColor} strokeWidth={2.4} />
       </div>
-      <HealthBar pct={healthScore} w={size * 0.9} />
+      <HealthBadge pct={healthScore} />
     </div>
   );
 }
