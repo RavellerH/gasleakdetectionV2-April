@@ -106,20 +106,38 @@ const DASH_STEPS = [
   [0,0.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,0.5],
 ];
 
-/* ── Cluster bubble marker ──────────────────────────────────── */
-function ClusterPin({ count, hasCritical, hasWarning, onClick }: {
-  count: number; hasCritical: boolean; hasWarning: boolean; onClick: () => void;
+const ALL_RU_BOUNDS: [[number, number], [number, number]] = [[100.5, -8.5], [132, 2.5]];
+
+/* ── Cluster card marker ─────────────────────────────────── */
+function ClusterPin({ count, crit, warn, ru, onClick }: {
+  count: number; crit: number; warn: number; ru: string; onClick: () => void;
 }) {
-  const color  = hasCritical ? '#E3242B' : hasWarning ? '#f59e0b' : '#2E7AE0';
-  const size   = Math.min(20 + Math.log2(count) * 8, 56);
+  const color = crit ? 'var(--danger)' : warn ? 'var(--warning)' : 'var(--accent)';
+  const ok = count - crit - warn;
+  const mono = "'Geist Mono', monospace";
   return (
-    <div
-      onClick={onClick}
-      style={{ width:size, height:size, borderRadius:'50%', background:`${color}22`, border:`2px solid ${color}`, boxShadow:`0 0 16px ${color}55`, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', position:'relative' }}
-    >
-      <span style={{ fontSize:Math.round(size * 0.35), fontWeight:800, color, fontFamily:"'Geist Mono', monospace", lineHeight:1 }}>{count}</span>
-      {/* outer ping */}
-      <div style={{ position:'absolute', inset:-4, borderRadius:'50%', border:`1.5px solid ${color}`, opacity:.4, animation:'gw-ring 2.4s ease-out infinite', pointerEvents:'none' }} />
+    <div onClick={onClick} style={{ display:'flex', flexDirection:'column', alignItems:'center', cursor:'pointer', filter:'drop-shadow(0 8px 18px rgba(0,0,0,.55))' }}>
+      <div style={{ position:'relative', minWidth:78, padding:'7px 10px 8px', borderRadius:10, background:'var(--sidebar-bg)', backgroundImage:'var(--card-bg)', border:'1px solid', borderColor: crit ? 'var(--danger)' : 'var(--card-border)', display:'flex', flexDirection:'column', gap:5 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
+          <span style={{ fontFamily:mono, fontSize:9, fontWeight:600, letterSpacing:1, color:'var(--t3)', whiteSpace:'nowrap' }}>{ru || 'SITES'}</span>
+          <span style={{ width:6, height:6, borderRadius:'50%', background:color, boxShadow:`0 0 6px ${color}` }} />
+        </div>
+        <div style={{ display:'flex', alignItems:'baseline', gap:4 }}>
+          <span style={{ fontFamily:mono, fontSize:18, fontWeight:700, color:'var(--t1)', lineHeight:1 }}>{count}</span>
+          <span style={{ fontFamily:mono, fontSize:8, letterSpacing:1, color:'var(--t4)' }}>NODES</span>
+        </div>
+        <div style={{ display:'flex', height:3, borderRadius:2, overflow:'hidden', gap:1, background:'var(--card-border)' }}>
+          {crit > 0 && <div style={{ flex:crit, background:'var(--danger)' }} />}
+          {warn > 0 && <div style={{ flex:warn, background:'var(--warning)' }} />}
+          {ok > 0 && <div style={{ flex:ok, background:'var(--accent)' }} />}
+        </div>
+        {(crit > 0 || warn > 0) && (
+          <span style={{ fontFamily:mono, fontSize:9, fontWeight:700, letterSpacing:.5, color }}>{crit ? `${crit} ALARM` : `${warn} WARNING`}</span>
+        )}
+        {crit > 0 && <div style={{ position:'absolute', inset:-1, borderRadius:10, border:'1.5px solid var(--danger)', animation:'gw-ring 2s ease-out infinite', pointerEvents:'none' }} />}
+      </div>
+      <div style={{ width:10, height:10, marginTop:-6, transform:'rotate(45deg)', background:'var(--sidebar-bg)', borderRight:'1px solid', borderBottom:'1px solid', borderColor: crit ? 'var(--danger)' : 'var(--card-border)' }} />
+      <div style={{ width:6, height:6, marginTop:2, borderRadius:'50%', background:color, boxShadow:'0 0 0 2px var(--sidebar-bg)' }} />
     </div>
   );
 }
@@ -202,12 +220,14 @@ export function DeviceMap({
     radius:  60,
     maxZoom: 14,
     map:    (p: Record<string, unknown>) => ({
-      hasCritical: p.hasCritical as boolean,
-      hasWarning:  p.hasWarning  as boolean,
+      crit: p.hasCritical ? 1 : 0,
+      warn: p.hasWarning && !p.hasCritical ? 1 : 0,
+      ru:   p.ruId as string,
     }),
-    reduce: (acc: Record<string, boolean>, p: Record<string, boolean>) => {
-      acc.hasCritical = acc.hasCritical || p.hasCritical;
-      acc.hasWarning  = acc.hasWarning  || p.hasWarning;
+    reduce: (acc: Record<string, any>, p: Record<string, any>) => {
+      acc.crit += p.crit;
+      acc.warn += p.warn;
+      acc.ru = [...new Set(`${acc.ru} · ${p.ru}`.split(' · '))].sort().join(' · ');
     },
   }), []);
 
@@ -269,7 +289,7 @@ export function DeviceMap({
     if (ruId === 'ALL') {
       if (lastCenteredRu.current !== 'ALL') {
         lastCenteredRu.current = 'ALL';
-        mapRef.current.flyTo({ center:[118.0,-2.5], zoom:4.5, pitch:0, bearing:0, duration:1800, essential:true });
+        mapRef.current.fitBounds(ALL_RU_BOUNDS, { padding: { top: 60, bottom: 60, left: 60, right: showTrend ? 360 : 60 }, pitch:0, bearing:0, duration:1800, essential:true });
       }
       return;
     }
@@ -372,7 +392,7 @@ export function DeviceMap({
         ref={mapRef}
         initialViewState={ruCenter
           ? { longitude: ruCenter.lng, latitude: ruCenter.lat, zoom: initialZoom, pitch: 55, bearing: -17 }
-          : { longitude: 118.0, latitude: -2.5, zoom: initialZoom, pitch: 0, bearing: 0 }}
+          : { bounds: ALL_RU_BOUNDS, fitBoundsOptions: { padding: { top: 60, bottom: 60, left: 60, right: 360 } }, pitch: 0, bearing: 0 }}
         style={{ width:'100%', height:'100%' }}
         mapStyle={mapStyle}
         onMoveEnd={(e) => syncView(e.target)}
@@ -423,11 +443,12 @@ export function DeviceMap({
           /* cluster bubble */
           if (props.cluster) {
             return (
-              <Marker key={`cluster-${cluster.id}`} longitude={lng} latitude={lat} anchor="center">
+              <Marker key={`cluster-${cluster.id}`} longitude={lng} latitude={lat} anchor="bottom">
                 <ClusterPin
                   count={props.point_count}
-                  hasCritical={!!props.hasCritical}
-                  hasWarning={!!props.hasWarning}
+                  crit={props.crit ?? 0}
+                  warn={props.warn ?? 0}
+                  ru={props.ru ?? ''}
                   onClick={() => {
                     const expansionZoom = Math.min(
                       supercluster?.getClusterExpansionZoom(cluster.id as number) ?? 14,
