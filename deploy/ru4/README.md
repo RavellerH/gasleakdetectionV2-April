@@ -77,8 +77,10 @@ migration for each, and run `npm run prisma:check-parity`.
 
 `apps/backend` subscribes to the topics published by the PertaminaGLD Node-RED
 flow (`server/nodered/functions/pertamina-gld-decode.js`) when `MQTT_URL` is set
-(see `apps/backend/.env.example`). Use the broker credentials that Node-RED uses;
-they are generated locally and must not be committed.
+(see `apps/backend/.env.example`). On the portable PertaminaGLD server the broker
+is `192.168.0.19:1884` (LAN address, not loopback) and requires login. Use the
+broker credentials that Operator Hub created for Node-RED; they are generated
+locally, carried by the encrypted Backup/Restore bundle, and must not be committed.
 
 | Topic | Stored as |
 |---|---|
@@ -98,3 +100,19 @@ they are generated locally and must not be committed.
   thresholds apply, and a GLD alarm flag never reports below MIDDLE.
 - Battery % for battery-powered nodes is a linear 3.30–4.20 V estimate for
   display only; externally powered (24 VDC) nodes show 100 %.
+
+## Mesh topology from Node-RED (HTTP)
+
+When `NODERED_URL` is set (default `http://127.0.0.1:1880/pertamina-gld`), the
+backend polls `GET /topology` every `NODERED_POLL_MS` (4 s). Node-RED listens on
+loopback only, so the backend must run on the same PC as Node-RED.
+
+| Node-RED | Used for |
+|---|---|
+| `GET /topology` | Gateway ONLINE when its status is < 30 s old; CH ONLINE when `status = installed` and last seen ≤ 960 s; registered GW/CH missing from `/topology` go OFFLINE; parent, hops, RSSI, battery. GraphQL query `meshTopology` (also lists unregistered and discovery-only CHs). |
+| `POST /topology/request?ch=` | GraphQL mutation `requestChPull` (any signed-in operator). Node-RED reasons (`route-not-installed`, `gateway-offline-or-stale`, …) are returned as-is. |
+| `POST /topology/delete?ch=` | GraphQL mutation `forgetMeshNode` (ADMIN only, logged as a `MESH_ADMIN` event). The UI asks for confirmation. |
+
+Not used: `POST /topology/reset` (clears the whole mesh with no authentication
+on Node-RED; operate it from Node-RED itself if ever needed), and `/ui-state`
+(the dashboard keeps its own map positions in its database).

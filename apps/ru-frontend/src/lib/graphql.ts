@@ -430,6 +430,48 @@ export async function fetchDashboardStats(): Promise<DashboardStats> {
   return data.getDashboardStats;
 }
 
+export interface MeshGateway { id: string; receivedAt?: string | null; ageSec?: number | null; online: boolean }
+export interface MeshNode {
+  id: string; label: string; type: string; status: string;
+  depth?: number | null; parent?: string | null; parentAlt?: string | null; routeText?: string | null;
+  requestReady: boolean; gatewayRssi?: number | null; gatewaySnr?: number | null; linkRssi?: number | null;
+  batteryMv?: number | null; lastSeenAgeSec?: number | null; stale: boolean; pendingReason?: string | null;
+  registered: boolean; deviceName?: string | null;
+}
+export interface MeshTopology {
+  enabled: boolean; reachable: boolean; error?: string | null; fetchedAt?: string | null; updatedAt?: string | null;
+  gatewayOnline: boolean; gateways: MeshGateway[]; nodes: MeshNode[];
+}
+export interface MeshActionResult { ok: boolean; status: number; requestId?: number | null; reason?: string | null }
+
+const MESH_TOPOLOGY_QUERY = /* GraphQL */ `
+  query MeshTopology {
+    meshTopology {
+      enabled reachable error fetchedAt updatedAt gatewayOnline
+      gateways { id receivedAt ageSec online }
+      nodes { id label type status depth parent parentAlt routeText requestReady gatewayRssi gatewaySnr
+              linkRssi batteryMv lastSeenAgeSec stale pendingReason registered deviceName }
+    }
+  }
+`;
+
+export async function fetchMeshTopology(): Promise<MeshTopology> {
+  const data = await graphqlClient.request<{ meshTopology: MeshTopology }>(MESH_TOPOLOGY_QUERY);
+  return data.meshTopology;
+}
+
+export async function requestChPull(ch: string): Promise<MeshActionResult> {
+  const data = await graphqlClient.request<{ requestChPull: MeshActionResult }>(
+    `mutation RequestChPull($ch: String!) { requestChPull(ch: $ch) { ok status requestId reason } }`, { ch });
+  return data.requestChPull;
+}
+
+export async function forgetMeshNode(ch: string): Promise<MeshActionResult> {
+  const data = await graphqlClient.request<{ forgetMeshNode: MeshActionResult }>(
+    `mutation ForgetMeshNode($ch: String!) { forgetMeshNode(ch: $ch) { ok status requestId reason } }`, { ch });
+  return data.forgetMeshNode;
+}
+
 export async function fetchDevices(ruId: string): Promise<Device[]> {
   const data = await graphqlClient.request<{ devices: Device[] }>(
     DEVICES_QUERY,

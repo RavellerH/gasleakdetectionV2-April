@@ -22,6 +22,7 @@ import { gasAlertConfidence } from '@/lib/gasClass';
 import { SensorListPanel } from './SensorListPanel';
 import { MiniLocationMap, locationText } from './MiniLocationMap';
 import { UnitLayoutMap } from './UnitLayoutMap';
+import { MeshPanel } from './MeshPanel';
 import { EventsTab } from './EventsTab';
 import { AnalyticsTab } from './AnalyticsTab';
 
@@ -1164,6 +1165,7 @@ export default function GasLeakDashboard() {
           {tab === 'layout' && (
             <div style={{ animation: 'fadeUp 0.4s ease' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <MeshPanel isAdmin={currentUser?.role === 'ADMIN'} />
                 <SensorListPanel devices={filteredDevices} />
                 <UnitLayoutMap devices={apiDevices} onNodeClick={d => { setSelectedDevice(d); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
               </div>
