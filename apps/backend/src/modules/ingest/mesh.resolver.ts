@@ -119,7 +119,7 @@ export class MeshResolver {
         batteryMv: num(n.batteryMv) && n.batteryMv !== 65535 ? Math.round(n.batteryMv) : undefined,
         lastSeenAgeSec,
         stale: n.status !== 'root' && (lastSeenAgeSec === undefined || lastSeenAgeSec > 960),
-        pendingReason: str(n.pendingReason),
+        pendingReason: translateReason(str(n.pendingReason)),
         registered: names.has(id),
         deviceName: names.get(id),
       };
@@ -215,4 +215,12 @@ export class MeshResolver {
     if (!isClusterHeadId(id)) throw new BadRequestException('ch must be a Cluster Head ID 0x0010-0x0FFF');
     return id;
   }
+}
+
+// Node-RED writes some route notes in Indonesian; show them in English.
+const REASONS: Record<string, string> = {
+  'route dua arah belum tervalidasi': 'two-way route not yet validated',
+};
+function translateReason(r: string | undefined): string | undefined {
+  return r === undefined ? r : REASONS[r.trim().toLowerCase()] ?? r;
 }

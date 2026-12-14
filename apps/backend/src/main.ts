@@ -20,7 +20,9 @@ async function bootstrap() {
     })
   );
 
-  await app.listen(Number(process.env.PORT) || 4000);
+  const port = Number(process.env.PORT) || 4000;
+  if (process.env.API_HOST) await app.listen(port, process.env.API_HOST);
+  else await app.listen(port);
 }
 
 bootstrap().catch((err) => {

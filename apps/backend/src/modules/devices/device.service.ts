@@ -687,7 +687,8 @@ export class DeviceService {
         latestConfidence: d.readings?.[0]?.confidence ?? 0,
         latestGasClass: d.readings?.[0]?.aiClass ?? null,
         latestGasName: d.readings?.[0] ? gasClassName(d.readings[0].aiClass) : null,
-        status: d.status
+        status: d.status,
+        lastSeenAt: d.lastSeenAt ? new Date(d.lastSeenAt).toISOString() : null,
       };
     } catch (e) {
       console.error('[mapToDevice] Error mapping device:', d.id, e);

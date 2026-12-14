@@ -29,6 +29,6 @@ if ($DeleteData) {
     }
     $cfg = Join-Path $InstallDir 'config'
     if (Test-Path $cfg) { Move-Item $cfg (Join-Path $InstallDir ('backup\config-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))) }
-    foreach ($p in 'app', 'device-registers', 'GasGuard-GLD-User-Guide.pdf', 'logs') { Remove-Item (Join-Path $InstallDir $p) -Recurse -Force -ErrorAction SilentlyContinue }
+    foreach ($p in 'app', 'device-registers', 'GasGuard-GLD-User-Guide.pdf', 'logs', 'Change-Settings.cmd', 'Restart-GasGuard.cmd', 'Check-Connections.cmd') { Remove-Item (Join-Path $InstallDir $p) -Recurse -Force -ErrorAction SilentlyContinue }
     Write-Host "GasGuard was removed. A copy of the database and settings was kept in $InstallDir\backup."
 }

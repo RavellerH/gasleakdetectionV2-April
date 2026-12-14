@@ -5,6 +5,7 @@
 //   node deploy/installer/build-ru-package.mjs
 // Stop any running backend first (Prisma locks its engine DLL on Windows).
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,8 +63,8 @@ cpSync(join(ROOT, 'apps/ru-frontend/.next/static'), join(FE, 'apps/ru-frontend/.
 cpSync(join(ROOT, 'apps/ru-frontend/public'), join(FE, 'apps/ru-frontend/public'), { recursive: true });
 
 // 4. Installer scripts, device register templates, user guide
-for (const f of ['Install.cmd', 'install.ps1', 'Uninstall.cmd', 'uninstall.ps1', 'README.txt']) cpSync(join(HERE, f), join(PKG, f));
-for (const f of ['run-backend.cmd', 'run-dashboard.cmd', 'create-admin.js', 'Import-Devices.cmd']) cpSync(join(HERE, f), join(APP, f));
+for (const f of ['Install.cmd', 'install.ps1', 'Uninstall.cmd', 'uninstall.ps1', 'README.txt', 'Change-Settings.cmd', 'Restart-GasGuard.cmd', 'Check-Connections.cmd']) cpSync(join(HERE, f), join(PKG, f));
+for (const f of ['run-backend.cmd', 'run-dashboard.cmd', 'create-admin.js', 'Import-Devices.cmd', 'Set-GasGuardConfig.ps1']) cpSync(join(HERE, f), join(APP, f));
 mkdirSync(join(PKG, 'device-registers'));
 for (const ru of ['ru2', 'ru3', 'ru4', 'ru5', 'ru6', 'ru7']) cpSync(join(ROOT, `deploy/${ru}/devices.${ru}.example.json`), join(PKG, 'device-registers', `devices.${ru}.example.json`));
 cpSync(join(ROOT, 'docs/user-guide/GasGuard-GLD-User-Guide.pdf'), join(PKG, 'GasGuard-GLD-User-Guide.pdf'));
@@ -75,4 +76,6 @@ const bad = walk(PKG).filter(p => /(^|[\\/])\.env(\.|$)|\.db(-journal)?$/i.test(
 if (bad.length) throw new Error(`private files in package:\n${bad.join('\n')}`);
 
 run(`"${TAR}" -a -c -f "${NAME}.zip" "${NAME}"`, OUT);
-console.log(`\nBuilt ${join(OUT, NAME)}.zip`);
+const sha = createHash('sha256').update(readFileSync(`${PKG}.zip`)).digest('hex');
+writeFileSync(`${PKG}.zip.sha256`, `${sha}  ${NAME}.zip\n`);
+console.log(`\nBuilt ${join(OUT, NAME)}.zip\nSHA-256 ${sha}`);

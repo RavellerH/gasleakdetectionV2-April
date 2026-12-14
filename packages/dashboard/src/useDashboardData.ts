@@ -8,6 +8,12 @@ import {
 } from './api';
 import { useConfig } from './config';
 
+function heardAgo(iso?: string | null): string {
+  if (!iso) return 'never';
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+}
+
 export function useAuth() {
   const { ruIds } = useConfig();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -89,7 +95,7 @@ export function useDashboardData(currentUser: User | null, activeRU: string) {
               severity: isOffline ? 'WARNING' : 'INFO',
               deviceId: d.id,
               ruId: d.ruId,
-              message: `${d.name} (${d.ruId}) changed status: ${was} → ${d.status}`,
+              message: `${d.name} (${d.ruId}) changed status: ${was} → ${d.status}${isOffline ? ` (last heard ${heardAgo(d.lastSeenAt)})` : ''}`,
               details: JSON.stringify({ macAddress: d.macAddress }),
             }).catch(() => {});
           }

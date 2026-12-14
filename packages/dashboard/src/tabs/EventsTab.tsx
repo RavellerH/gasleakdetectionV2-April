@@ -91,7 +91,7 @@ function generateReportHTML(events: EventLog[], user: User, ruId: string): strin
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>GASGUARD v2.1 — Event Log Report</title>
+  <title>GASGUARD — Event Log Report</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; padding: 32px; font-size: 12px; background: #fff; }
@@ -121,7 +121,7 @@ function generateReportHTML(events: EventLog[], user: User, ruId: string): strin
 <body>
   <div class="header">
     <div>
-      <h1>GASGUARD v2.1 — Event Log Report</h1>
+      <h1>GASGUARD — Event Log Report</h1>
       <div class="sub">Exported by ${user.email} &nbsp;|&nbsp; Site: ${ruId === 'ALL' ? 'All Sites' : ruId} &nbsp;|&nbsp; Generated: ${now}</div>
     </div>
     <div style="text-align:right;font-size:10px;color:#94a3b8">RESTRICTED — AUDIT USE ONLY</div>
@@ -151,7 +151,7 @@ function generateReportHTML(events: EventLog[], user: User, ruId: string): strin
     <tbody>${rows}</tbody>
   </table>
 
-  <div class="footer">GASGUARD v2.1 Operational Control Portal &nbsp;·&nbsp; This report is system-generated and may be used for audit, compliance, and RCA purposes.</div>
+  <div class="footer">GASGUARD Operational Control Portal &nbsp;·&nbsp; This report is system-generated and may be used for audit, compliance, and RCA purposes.</div>
 </body>
 </html>`;
 }

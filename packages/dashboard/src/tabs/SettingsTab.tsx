@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { createUser, deleteUser, updateSettings, type SystemSettings, type User } from '../api';
+import { createUser, deleteUser, updateSettings, type LinkStatus, type SystemSettings, type SystemStatus, type User } from '../api';
 import { Modal } from '../ui';
 
 interface Props {
@@ -12,11 +12,29 @@ interface Props {
   users: User[];
   currentUser: User;
   onChanged: () => void;
+  system: SystemStatus | null;
+}
+
+const ago = (iso?: string | null) => {
+  if (!iso) return 'never';
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+};
+
+function LinkRow({ name, what, link, lastLabel }: { name: string; what: string; link?: LinkStatus; lastLabel: string }) {
+  const [text, color] = !link ? ['Unknown', 'var(--t4)'] : !link.enabled ? ['Not configured', 'var(--t4)'] : link.ok ? ['Connected', 'var(--green)'] : ['Not connected', '#E3242B'];
+  return (
+    <tr style={{ borderBottom: '1px solid var(--divider)' }}>
+      <td style={{ padding: '10px' }}><div style={{ fontSize: 13, fontWeight: 600, color: 'var(--t1)' }}>{name}</div><div style={{ fontSize: 11, color: 'var(--t4)' }}>{what}</div></td>
+      <td style={{ padding: '10px' }}><span className="gld-mono" style={{ fontSize: 11, fontWeight: 700, color }}>{text}</span>{link?.error && <div className="gld-mono" style={{ fontSize: 11, color: 'var(--t4)' }}>{link.error}</div>}</td>
+      <td className="gld-mono" style={{ padding: '10px', fontSize: 12, color: 'var(--t3)' }}>{link?.enabled ? `${lastLabel}: ${ago(link.lastAt)}` : '—'}</td>
+    </tr>
+  );
 }
 
 const emptyUser = (ruId: string) => ({ email: '', name: '', password: '', ruId, role: 'ADMIN' });
 
-export function SettingsTab({ site, settings, setSettings, users, currentUser, onChanged }: Props) {
+export function SettingsTab({ site, settings, setSettings, users, currentUser, onChanged, system }: Props) {
   const [saving, setSaving] = useState(false);
   const [newUser, setNewUser] = useState<ReturnType<typeof emptyUser> | null>(null);
 
@@ -85,6 +103,22 @@ export function SettingsTab({ site, settings, setSettings, users, currentUser, o
       </div>
 
       <div className="gld-panel" style={{ padding: '22px 24px' }}>
+        <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--t1)' }}>System Status</div>
+        <div style={{ fontSize: 12, color: 'var(--t3)', marginTop: 2, marginBottom: 12 }}>
+          GasGuard {system ? `v${system.version}` : '(backend not reachable)'} · links to the field network, refreshed every 15 s
+        </div>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <tbody>
+            <LinkRow name="MQTT broker" what="Live readings, alarms and device status" link={system?.mqtt} lastLabel="Last message" />
+            <LinkRow name="Node-RED" what="Gateway and cluster-head topology" link={system?.nodeRed} lastLabel="Last update" />
+          </tbody>
+        </table>
+        <div style={{ fontSize: 11, color: 'var(--t4)', marginTop: 10 }}>
+          A sensor is marked offline after {system ? Math.round(system.offlineAfterSec / 60) : 15} minutes without a message. A gateway is offline after 30 seconds without a status report, and a cluster head after 16 minutes without being heard by Node-RED.
+        </div>
+      </div>
+
+      <div className="gld-panel" style={{ padding: '22px 24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <div>
             <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--t1)' }}>User Management</div>
@@ -110,7 +144,7 @@ export function SettingsTab({ site, settings, setSettings, users, currentUser, o
                 </td>
                 <td style={{ padding: '12px 10px' }}><span className="gld-mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--green)', background: 'rgba(46,122,224,0.1)', padding: '2px 8px', borderRadius: 6 }}>{u.ruId}</span></td>
                 <td style={{ padding: '12px 10px', fontSize: 13, color: 'var(--t3)' }}>{u.role}</td>
-                <td className="gld-mono" style={{ padding: '12px 10px', fontSize: 12, color: 'var(--t4)' }}>{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td className="gld-mono" style={{ padding: '12px 10px', fontSize: 12, color: 'var(--t4)' }}>{new Date(u.createdAt).toLocaleDateString('en-CA')}</td>
                 <td style={{ padding: '12px 10px' }}>
                   <button onClick={() => removeUser(u.id)} style={{ background: 'transparent', border: 'none', color: 'var(--red)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>Delete</button>
                 </td>

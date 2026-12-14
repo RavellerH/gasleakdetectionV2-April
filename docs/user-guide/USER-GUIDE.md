@@ -113,6 +113,7 @@ The dashboard opens on your refinery, and the map zooms straight to your site.
 | **Export** | Opens the Events logbook, where you can download reports. |
 | **Clock** (top-right) | Current time in WIB. |
 | **Your name** (bottom-left) | The account you are signed in with. |
+| **Status line** (bottom of every page) | **System live** with a green dot when live data is flowing. One dot each for **MQTT** and **Node-RED**: green = connected, red = not connected, grey = not configured. The GasGuard version is on the right. |
 
 ---
 
@@ -146,6 +147,16 @@ Each reading has a **confidence**: how sure the AI is that it smells gas (0–10
 |---|---|
 | **ONLINE** | The device is sending data normally. |
 | **OFFLINE** | No data from the device recently. It may be out of battery, out of range, or switched off. |
+
+When a device counts as offline:
+
+| Device | Offline after |
+|---|---|
+| **Sensor (GLD)** | 15 minutes without a message |
+| **Cluster head** | 16 minutes without being heard by Node-RED, or when Node-RED no longer lists it |
+| **Gateway** | 30 seconds without a status report |
+
+A cluster head that is heard but whose two-way route is not yet confirmed (Unit Layout shows **DISCOVERY**) stays **ONLINE** with lower health (60%). The **Events** log shows when each device was last heard when it goes offline.
 
 ### Health, battery and signal
 
@@ -435,6 +446,17 @@ Click **Save Configuration** to apply your changes.
 
 > ⚠️ Changing the thresholds changes **when alarms are raised**. Only change them with approval through your refinery's change process (MoC).
 
+### System Status
+
+Shows the GasGuard version and the two live-data links:
+
+| Link | What it carries | If it says *Not connected* |
+|---|---|---|
+| **MQTT broker** | Live gas readings, alarms and device status | No new readings arrive. Call IT/OT: the broker address, login or network may be wrong. |
+| **Node-RED** | Gateway and cluster-head topology | Unit Layout and the gateway/cluster-head status stop updating. Check that Node-RED runs on the server PC. |
+
+*Last message* / *Last update* shows how long ago data last arrived. On the server PC, **C:\GasGuard\Check-Connections.cmd** runs the same test, and **Change-Settings.cmd** changes the addresses.
+
 ### User Management
 
 1. Click **+ Add User**.
@@ -493,6 +515,7 @@ The HQ dashboard works exactly like the RU dashboard, but shows **all six refine
 | Problem | Try this |
 |---|---|
 | The screen says *Connecting to the GLD server…* or shows no data | Check the computer's network connection. Then check that the server PC is switched on. If it still fails, call IT/OT. |
+| The status line at the bottom is amber or a dot is red | A live-data link is down. Open **Settings → System Status** to see which one, and call IT/OT. |
 | *This server has no refinery unit set* | The server PC is not configured yet. Call the GasGuard team / IT. |
 | The map is blank or grey | Wait a few seconds, then press **F5** to reload. Satellite view needs internet; switch back to **MAP**. |
 | A device shows **OFFLINE** | It may have a flat battery, have lost signal, or be switched off. Check **Unit Layout** and inform maintenance. |

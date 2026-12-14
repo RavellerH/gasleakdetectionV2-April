@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { idHex, isClusterHeadId, isGatewayId, socFromMv } from './pertamina-gld.contract';
+import { redactUrl } from './redact';
 
 // HTTP API of the PertaminaGLD Node-RED flow (API.md section 3, openapi.yaml):
 //   GET  /topology            full gateway/CH/route state, poll every 3-5 s
@@ -29,6 +30,7 @@ export class NodeRedTopologyService implements OnModuleInit, OnModuleDestroy {
   private polling = false;
   private reachable = false;
   private lastError: string | null = null;
+  lastOkAt: Date | null = null;
   snapshot: { fetchedAt: Date; topology: any } | null = null;
 
   constructor(private readonly prisma: PrismaService) {}
@@ -42,7 +44,7 @@ export class NodeRedTopologyService implements OnModuleInit, OnModuleDestroy {
       this.logger.log('Node-RED topology polling disabled (NODERED_URL not set)');
       return;
     }
-    this.logger.log(`polling ${this.baseUrl}/topology every ${this.pollMs} ms`);
+    this.logger.log(`polling ${redactUrl(this.baseUrl)}/topology every ${this.pollMs} ms`);
     this.timer = setInterval(() => void this.poll(), this.pollMs);
     void this.poll();
   }
@@ -66,6 +68,7 @@ export class NodeRedTopologyService implements OnModuleInit, OnModuleDestroy {
       this.snapshot = { fetchedAt: new Date(), topology };
       if (!this.reachable) this.logger.log('Node-RED topology reachable');
       this.reachable = true;
+      this.lastOkAt = this.snapshot.fetchedAt;
       this.lastError = null;
       await this.applyToDevices(topology, this.snapshot.fetchedAt);
     } catch (err: any) {
@@ -110,7 +113,9 @@ export class NodeRedTopologyService implements OnModuleInit, OnModuleDestroy {
       if (!device) continue;
       reported.add(device.id);
       const ageSec = typeof node.lastSeenAgeSec === 'number' ? node.lastSeenAgeSec : null;
-      const online = node.status === 'installed' && ageSec !== null && ageSec <= ROUTE_STALE_SEC;
+      // Heard recently = online, whatever the route state; a route not yet installed (discovery) lowers health only.
+      const online = ageSec !== null && ageSec <= ROUTE_STALE_SEC;
+      const health = !online ? 0 : node.status === 'installed' ? 100 : 60;
       const seenAt = ageSec !== null ? new Date(now.getTime() - ageSec * 1000) : null;
       const parentHex = idHex(node.parent);
       const parent = parentHex ? byMac.get(parentHex) : undefined;
@@ -121,6 +126,7 @@ export class NodeRedTopologyService implements OnModuleInit, OnModuleDestroy {
         ...(rssi !== null ? { rssi, rssiMesh: rssi } : {}),
         ...(typeof node.depth === 'number' ? { hopsToGateway: node.depth } : {}),
         ...(parentHex && (isGatewayId(parentHex) || isClusterHeadId(parentHex)) ? { parentMac: parentHex } : {}),
+        routeStatus: typeof node.status === 'string' ? node.status : null,
       };
       const batteryMv = typeof node.batteryMv === 'number' && node.batteryMv > 0 && node.batteryMv !== BATTERY_NOT_REPORTED
         ? node.batteryMv : null;
@@ -128,7 +134,7 @@ export class NodeRedTopologyService implements OnModuleInit, OnModuleDestroy {
         where: { id: device.id },
         data: {
           status: online ? 'ONLINE' : 'OFFLINE',
-          healthScore: online ? 100 : 0,
+          healthScore: health,
           ...(seenAt ? { lastSeenAt: later(device.lastSeenAt, seenAt) } : {}),
           networkStats: JSON.stringify(network),
           ...(batteryMv ? { batteryStats: JSON.stringify({ voltage: batteryMv / 1000, soc: socFromMv(batteryMv) }) } : {}),

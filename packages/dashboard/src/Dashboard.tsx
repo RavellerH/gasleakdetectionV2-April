@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Moon, RefreshCw, Sun } from 'lucide-react';
-import { fetchSiteRu, type Device } from './api';
+import { fetchSiteRu, fetchSystemStatus, type Device, type LinkStatus, type SystemStatus } from './api';
 import { ConfigProvider, useConfig, type DashboardConfig } from './config';
 import { useAuth, useDashboardData } from './useDashboardData';
 import { PulseDot } from './ui';
@@ -57,6 +57,42 @@ function useTheme() {
   return [darkMode, setDarkMode] as const;
 }
 
+function useSystemStatus(): SystemStatus | null {
+  const [status, setStatus] = useState<SystemStatus | null>(null);
+  useEffect(() => {
+    const load = () => fetchSystemStatus().then(setStatus).catch(() => setStatus(null));
+    load();
+    const id = setInterval(load, 15000);
+    return () => clearInterval(id);
+  }, []);
+  return status;
+}
+
+function linkColor(l: LinkStatus | undefined) {
+  return !l || !l.enabled ? 'var(--t4)' : l.ok ? 'var(--green)' : '#E3242B';
+}
+
+function StatusFooter({ status }: { status: SystemStatus | null }) {
+  const live = !!status && (!status.mqtt.enabled || status.mqtt.ok) && (!status.nodeRed.enabled || status.nodeRed.ok);
+  const link = (name: string, l: LinkStatus | undefined) => (
+    <span title={!l ? '' : !l.enabled ? `${name} not configured` : l.ok ? `${name} connected` : `${name} not connected: ${l.error ?? ''}`}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <span style={{ width: 7, height: 7, borderRadius: '50%', background: linkColor(l), display: 'inline-block' }} />{name}
+    </span>
+  );
+  return (
+    <div className="gld-mono" style={{ display: 'flex', alignItems: 'center', gap: 14, paddingTop: 12, borderTop: '1px solid var(--divider)', marginTop: 'auto', fontSize: 11, color: 'var(--t4)' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        {live ? <PulseDot color="var(--green)" /> : <span style={{ width: 8, height: 8, borderRadius: '50%', background: status ? '#f59e0b' : '#E3242B', display: 'inline-block' }} />}
+        {!status ? 'Backend not reachable' : live ? 'System live' : 'Live data link down — see Settings'}
+      </span>
+      {link('MQTT', status?.mqtt)}
+      {link('Node-RED', status?.nodeRed)}
+      <span style={{ marginLeft: 'auto' }}>GasGuard {status ? `v${status.version}` : ''}</span>
+    </div>
+  );
+}
+
 function DashboardApp() {
   const config = useConfig();
   const { currentUser, isCheckingAuth, signIn, signOut } = useAuth();
@@ -76,6 +112,7 @@ function DashboardApp() {
   useEffect(() => { setActiveRU(sites[0]); setSelected(null); }, [userRu]);
 
   const data = useDashboardData(currentUser, activeRU);
+  const system = useSystemStatus();
 
   const themeToggle = (
     <button onClick={() => setDarkMode(m => !m)}
@@ -93,7 +130,7 @@ function DashboardApp() {
     </div>
   );
 
-  if (!currentUser) return <LoginScreen onLogin={signIn} themeToggle={themeToggle} />;
+  if (!currentUser) return <LoginScreen onLogin={signIn} themeToggle={themeToggle} version={system?.version} />;
 
   const { devices, alerts, settings } = data;
   const siteAlerts = alerts.filter(a => activeRU === 'ALL' || a.ru === activeRU);
@@ -178,13 +215,10 @@ function DashboardApp() {
           )}
           {tab === 'settings' && !config.readOnly && (
             <SettingsTab site={siteLabel} settings={settings} setSettings={data.setSettings} users={data.users}
-              currentUser={currentUser} onChanged={data.loadDashboard} />
+              currentUser={currentUser} onChanged={data.loadDashboard} system={system} />
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 12, borderTop: '1px solid var(--divider)', marginTop: 'auto' }}>
-            <PulseDot color="var(--green)" />
-            <span className="gld-mono" style={{ fontSize: 11, color: 'var(--t4)' }}>System Live — v2.1 Stable</span>
-          </div>
+          <StatusFooter status={system} />
         </div>
       </main>
     </div>

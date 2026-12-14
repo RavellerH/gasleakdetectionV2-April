@@ -6,7 +6,7 @@ import { Flame } from 'lucide-react';
 const field = { width: '100%', background: 'var(--input-bg)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '10px 14px', color: 'var(--t1)', fontSize: 14, outline: 'none' } as const;
 const label = { display: 'block', fontSize: 11, color: 'var(--t3)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600 } as const;
 
-export function LoginScreen({ onLogin, themeToggle }: { onLogin: (email: string, password: string) => Promise<string | null>; themeToggle: ReactNode }) {
+export function LoginScreen({ onLogin, themeToggle, version }: { onLogin: (email: string, password: string) => Promise<string | null>; themeToggle: ReactNode; version?: string }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -31,8 +31,8 @@ export function LoginScreen({ onLogin, themeToggle }: { onLogin: (email: string,
           <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg,#00479A,#0055B8)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
             <Flame size={22} color="#FFFFFF" />
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--t1)', letterSpacing: -0.3 }}>GASGUARD v2.1</div>
-          <div className="gld-mono" style={{ fontSize: 12, color: 'var(--t3)', marginTop: 4 }}>OPERATIONAL CONTROL PORTAL</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--t1)', letterSpacing: -0.3 }}>GASGUARD</div>
+          <div className="gld-mono" style={{ fontSize: 12, color: 'var(--t3)', marginTop: 4 }}>OPERATIONAL CONTROL PORTAL{version ? ` · v${version}` : ''}</div>
         </div>
         <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {error && (

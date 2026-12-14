@@ -52,6 +52,7 @@ export interface Device {
   latestGasClass?: number | null;
   latestGasName?: string | null;
   status: string;
+  lastSeenAt?: string | null;
 }
 
 const DEVICES_QUERY = /* GraphQL */ `
@@ -72,6 +73,7 @@ const DEVICES_QUERY = /* GraphQL */ `
       latestGasClass
       latestGasName
       status
+      lastSeenAt
     }
   }
 `;
@@ -687,6 +689,16 @@ export async function fetchUnclaimedDevices(): Promise<UnclaimedDevice[]> {
   const data = await graphqlClient.request<{ unclaimedDevices: UnclaimedDevice[] }>(
     `query UnclaimedDevices { unclaimedDevices { nodeId deviceType lastSeen source } }`);
   return data.unclaimedDevices;
+}
+
+export interface LinkStatus { enabled: boolean; ok: boolean; lastAt?: string | null; error?: string | null }
+export interface SystemStatus { version: string; mqtt: LinkStatus; nodeRed: LinkStatus; offlineAfterSec: number }
+
+export async function fetchSystemStatus(): Promise<SystemStatus> {
+  const link = 'enabled ok lastAt error';
+  const data = await graphqlClient.request<{ systemStatus: SystemStatus }>(
+    `query SystemStatus { systemStatus { version offlineAfterSec mqtt { ${link} } nodeRed { ${link} } } }`);
+  return data.systemStatus;
 }
 
 export async function fetchSiteRu(): Promise<string | null> {

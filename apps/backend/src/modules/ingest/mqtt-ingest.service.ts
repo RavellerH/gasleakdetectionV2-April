@@ -6,6 +6,7 @@ import {
   ChTopologyEvent, GldReadingEvent, SUBSCRIBED_TOPICS, TOPICS,
   parseChTopology, parseGatewayStatus, parseGldReading, socFromMv,
 } from './pertamina-gld.contract';
+import { redactUrl } from './redact';
 
 const EVENT_SUPPRESS_MS = 15 * 60 * 1000;
 
@@ -21,7 +22,14 @@ export class MqttIngestService implements OnModuleInit, OnModuleDestroy {
   private sweepTimer?: NodeJS.Timeout;
   private queue: Promise<void> = Promise.resolve();
   private readonly lastDiagnostic = new Map<string, number>();
-  private readonly offlineAfterMs = Number(process.env.DEVICE_OFFLINE_AFTER_SEC || 900) * 1000;
+  readonly offlineAfterMs = Number(process.env.DEVICE_OFFLINE_AFTER_SEC || 900) * 1000;
+  connected = false;
+  lastMessageAt: Date | null = null;
+  lastError: string | null = null;
+
+  get enabled(): boolean {
+    return !!process.env.MQTT_URL;
+  }
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -39,14 +47,25 @@ export class MqttIngestService implements OnModuleInit, OnModuleDestroy {
       reconnectPeriod: 5000,
     });
     this.client.on('connect', () => {
-      this.logger.log(`connected to ${url}`);
+      this.connected = true;
+      this.lastError = null;
+      this.logger.log(`connected to ${redactUrl(url)}`);
       this.client!.subscribe(SUBSCRIBED_TOPICS, { qos: 0 }, err => {
         if (err) this.logger.error(`subscribe failed: ${err.message}`);
       });
     });
-    this.client.on('error', err => this.logger.warn(`MQTT error: ${err.message}`));
+    this.client.on('close', () => { this.connected = false; });
+    this.client.on('error', (err: any) => {
+      const code = err?.code ?? '';
+      const hint = ['ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNREFUSED'].includes(code)
+        ? ` (broker ${redactUrl(url)} not reachable from this PC: check the address and port, that the broker listens on that address, Windows routing between network adapters, and the firewall)`
+        : '';
+      this.lastError = code || err.message;
+      this.logger.warn(`MQTT error: ${err.message}${hint}`);
+    });
     // Handle messages one at a time so duplicate checks and device updates do not race.
     this.client.on('message', (topic, payload) => {
+      this.lastMessageAt = new Date();
       this.queue = this.queue
         .then(() => this.handleMessage(topic, payload))
         .catch(err => this.logger.error(`${topic}: ${err?.message ?? err}`));

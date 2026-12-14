@@ -658,5 +658,8 @@ export class Device {
 
   @Field()
   status!: string;
+
+  @Field(() => String, { nullable: true })
+  lastSeenAt?: string | null;
 }
 

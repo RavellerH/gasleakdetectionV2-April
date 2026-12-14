@@ -35,9 +35,9 @@ function heatRows(activeRU: string, timeline: SensorTimeline[]) {
   }));
 }
 
-function HealthBars({ battery, rssi, signalText }: { battery: number; rssi: number; signalText: string }) {
+function HealthBars({ battery, rssi, signalText }: { battery: number; rssi: number | null; signalText: string }) {
   const batCol = battery >= 60 ? '#2E7AE0' : battery >= 30 ? '#f59e0b' : '#E3242B';
-  const connCol = rssi > -60 ? '#2E7AE0' : rssi > -75 ? '#f59e0b' : '#E3242B';
+  const connCol = rssi === null ? 'var(--t4)' : rssi > -60 ? '#2E7AE0' : rssi > -75 ? '#f59e0b' : '#E3242B';
   const bar = (pct: number, color: string) => (
     <div style={{ height: 3, background: 'var(--card-border)', borderRadius: 2, overflow: 'hidden' }}>
       <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 2, transition: 'width 0.8s ease' }} />
@@ -57,19 +57,24 @@ function HealthBars({ battery, rssi, signalText }: { battery: number; rssi: numb
           <span style={{ fontSize: 10, color: 'var(--t4)' }}>Signal</span>
           <span className="gld-mono" style={{ fontSize: 10, fontWeight: 700, color: connCol }}>{signalText}</span>
         </div>
-        {bar(Math.min(100, Math.max(0, ((rssi + 100) / 50) * 100)), connCol)}
+        {bar(rssi === null ? 0 : Math.min(100, Math.max(0, ((rssi + 100) / 50) * 100)), connCol)}
       </div>
     </div>
   );
 }
 
-function healthChip(health: number) {
-  const [label, color, bg] = health >= 80 ? ['Healthy', '#2E7AE0', 'rgba(46,122,224,0.1)'] : health >= 50 ? ['Warning', '#f59e0b', 'rgba(245,158,11,0.1)'] : ['Bad', '#E3242B', 'rgba(227,36,43,0.1)'];
+function healthChip(health: number | null) {
+  const [label, color, bg] = health === null ? ['No devices', 'var(--t4)', 'var(--card-border)'] : health >= 80 ? ['Healthy', '#2E7AE0', 'rgba(46,122,224,0.1)'] : health >= 50 ? ['Warning', '#f59e0b', 'rgba(245,158,11,0.1)'] : ['Bad', '#E3242B', 'rgba(227,36,43,0.1)'];
   return <span className="gld-mono" style={{ fontSize: 10, fontWeight: 700, color, background: bg, padding: '2px 8px', borderRadius: 20 }}>{label}</span>;
 }
 
 const avg = (xs: number[], empty: number) => xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : empty;
-const connLabel = (rssi: number) => rssi > -60 ? 'Strong' : rssi > -75 ? 'Fair' : 'Weak';
+/** Signal is averaged over online devices only; null when none is online. */
+const onlineRssi = (ds: Device[]) => {
+  const xs = ds.filter(d => d.status === 'ONLINE').map(d => d.network.rssi);
+  return xs.length ? avg(xs, 0) : null;
+};
+const connLabel = (rssi: number | null) => rssi === null ? 'No signal' : rssi > -60 ? 'Strong' : rssi > -75 ? 'Fair' : 'Weak';
 
 export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settings, onShowOnMap, onTab }: Props) {
   const warn = settings?.warningThreshold ?? 0.70;
@@ -92,7 +97,6 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
           </div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginBottom: 2 }}>
             <span style={{ fontSize: 36, fontWeight: 700, color: 'var(--t1)', letterSpacing: -1.5, lineHeight: 1 }}><AnimNum value={total} /></span>
-            <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--t3)', letterSpacing: -0.5 }}>,{String(online).padStart(2, '0')}</span>
             <span className="gld-mono" style={{ fontSize: 11, color: 'var(--t4)', marginLeft: 2 }}>NODES</span>
             <span style={{ fontSize: 10, color: 'var(--t4)', marginLeft: 6 }}>Last 30 days</span>
           </div>
@@ -249,7 +253,7 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
           <SectionTitle>Refinery Unit Health</SectionTitle>
           {ruData.map((r, i) => {
             const ruDevices = devices.filter(d => d.ruId === r.ru);
-            const rssi = avg(ruDevices.map(d => d.network.rssi), -999);
+            const rssi = onlineRssi(ruDevices);
             return (
               <div key={r.ru} style={{ padding: '11px 0', borderBottom: i < ruData.length - 1 ? '1px solid var(--divider)' : 'none', display: 'flex', flexDirection: 'column', gap: 7 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -257,9 +261,9 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
                     <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)' }}>{r.ru}</span>
                     <span style={{ fontSize: 11, color: 'var(--t4)', marginLeft: 6 }}>{r.total} devices</span>
                   </div>
-                  {healthChip(r.health)}
+                  {healthChip(r.total ? r.health : null)}
                 </div>
-                <HealthBars battery={avg(ruDevices.map(d => d.battery.soc), 0)} rssi={rssi} signalText={connLabel(rssi)} />
+                {ruDevices.length > 0 && <HealthBars battery={avg(ruDevices.map(d => d.battery.soc), 0)} rssi={rssi} signalText={connLabel(rssi)} />}
               </div>
             );
           })}
@@ -273,7 +277,7 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
             { label: 'Gateway',      sub: 'Root nodes',    typeKey: 'GATEWAY' },
           ].map(({ label, sub, typeKey }, i) => {
             const group = devices.filter(d => d.type === typeKey);
-            const rssi = avg(group.map(d => d.network.rssi), -999);
+            const rssi = onlineRssi(group);
             return (
               <div key={typeKey} style={{ padding: '14px 0', borderBottom: i < 2 ? '1px solid var(--divider)' : 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -281,9 +285,9 @@ export function OverviewTab({ activeRU, devices, alerts, stats, timeline, settin
                     <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--t1)' }}>{label}</span>
                     <span style={{ fontSize: 11, color: 'var(--t4)', marginLeft: 6 }}>{sub} · {group.length} nodes</span>
                   </div>
-                  {healthChip(avg(group.map(d => d.healthScore), 0))}
+                  {healthChip(group.length ? avg(group.map(d => d.healthScore), 0) : null)}
                 </div>
-                <HealthBars battery={avg(group.map(d => d.battery.soc), 0)} rssi={rssi} signalText={`${rssi} dBm · ${connLabel(rssi)}`} />
+                {group.length > 0 && <HealthBars battery={avg(group.map(d => d.battery.soc), 0)} rssi={rssi} signalText={rssi === null ? connLabel(rssi) : `${rssi} dBm · ${connLabel(rssi)}`} />}
               </div>
             );
           })}

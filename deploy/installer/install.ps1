@@ -6,6 +6,7 @@ param(
     [string]$MqttUrl,
     [string]$MqttUser,
     [string]$MqttPassword,
+    [string]$NodeRedUrl,
     [ValidateSet('', 'Yes', 'No')][string]$LanAccess = '',
     [string]$InstallDir = 'C:\GasGuard',
     [switch]$NoService
@@ -72,15 +73,42 @@ if ($needAdmin) {
     if ($AdminPassword.Length -lt 12) { throw 'The administrator password must be at least 12 characters.' }
 }
 
-if (-not $PSBoundParameters.ContainsKey('MqttUrl')) {
-    $MqttUrl = if ($upgrade) { $old.MQTT_URL } else { Read-Answer 'MQTT broker address for live sensor data, e.g. mqtt://127.0.0.1:1883 (leave empty to set later)' '' }
+function Test-Port([string]$hostName, [int]$port) {
+    $c = New-Object Net.Sockets.TcpClient
+    try { $c.ConnectAsync($hostName, $port).Wait(1000) -and $c.Connected } catch { $false } finally { $c.Dispose() }
 }
+
+$askMqtt = -not $PSBoundParameters.ContainsKey('MqttUrl')
+if ($askMqtt -and $upgrade -and $old.MQTT_URL) { $MqttUrl = $old.MQTT_URL; $askMqtt = $false }
+if ($askMqtt) {
+    Write-Host ''
+    Write-Host 'Live data comes from the MQTT broker of the Pertamina GLD field stack. It usually listens on port 1884'
+    Write-Host 'on the LAN address of the broker PC (not on 127.0.0.1), for example mqtt://192.168.0.19:1884'
+    $MqttUrl = Read-Answer 'MQTT broker address (leave empty to set later with Change-Settings.cmd)' ''
+}
+if ($MqttUrl -and $MqttUrl -notmatch '^(mqtt|mqtts|ws|wss)://[^\s/:]+(:\d+)?/?$') { throw "MQTT address '$MqttUrl' must look like mqtt://192.168.0.19:1884" }
 if ($MqttUrl -and -not $PSBoundParameters.ContainsKey('MqttUser')) {
-    $MqttUser = if ($upgrade) { $old.MQTT_USERNAME } else { Read-Answer 'MQTT username (leave empty if none)' '' }
+    if (-not $askMqtt) { $MqttUser = $old.MQTT_USERNAME }
+    else {
+        $creds = [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq "Fixed" } | ForEach-Object { Get-ChildItem -Path "$($_.RootDirectory)PertaminaGLD*\apps\runtime\operator-hub\credentials.local.json" -ErrorAction SilentlyContinue } | Select-Object -First 1
+        if ($creds) { Write-Host "The broker login of the Pertamina GLD stack on this PC is in: $($creds.FullName)" }
+        else { Write-Host 'The broker login is in the Pertamina GLD stack: apps\runtime\operator-hub\credentials.local.json (administrators only).' }
+        $MqttUser = Read-Answer 'MQTT username (leave empty if none)' ''
+    }
 }
 if ($MqttUrl -and $MqttUser -and -not $PSBoundParameters.ContainsKey('MqttPassword')) {
-    $MqttPassword = if ($upgrade -and $old.MQTT_PASSWORD) { $old.MQTT_PASSWORD } else { ConvertTo-Plain (Read-Host 'MQTT password' -AsSecureString) }
+    $MqttPassword = if (-not $askMqtt -and $old.MQTT_PASSWORD) { $old.MQTT_PASSWORD } else { ConvertTo-Plain (Read-Host 'MQTT password' -AsSecureString) }
 }
+if (-not $PSBoundParameters.ContainsKey('NodeRedUrl')) {
+    if ($upgrade -and $old.NODERED_URL) { $NodeRedUrl = $old.NODERED_URL }
+    else {
+        $default = if (Test-Port '127.0.0.1' 1880) { 'http://127.0.0.1:1880/pertamina-gld' } else { '' }
+        Write-Host ''
+        Write-Host 'Node-RED gives the gateway and cluster-head topology. It runs on this PC, usually at http://127.0.0.1:1880/pertamina-gld'
+        $NodeRedUrl = Read-Answer 'Node-RED address (leave empty if Node-RED is not on this PC)' $default
+    }
+}
+if ($NodeRedUrl -and $NodeRedUrl -notmatch '^https?://[^\s/:]+(:\d+)?(/\S*)?$') { throw "Node-RED address '$NodeRedUrl' must look like http://127.0.0.1:1880/pertamina-gld" }
 if (-not $LanAccess) {
     $LanAccess = if ($upgrade) { if ($old.DASHBOARD_HOST -eq '0.0.0.0') { 'Yes' } else { 'No' } }
                  else { if ((Read-Answer 'Should other computers on the control-room network open the dashboard? (Y/N)' 'Y') -match '^[Yy]') { 'Yes' } else { 'No' } }
@@ -108,21 +136,26 @@ if ($LASTEXITCODE -ge 8) { throw "Copying files failed (robocopy code $LASTEXITC
 Copy-Item (Join-Path $src 'GasGuard-GLD-User-Guide.pdf') $InstallDir -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallDir 'device-registers') | Out-Null
 Copy-Item (Join-Path $src 'device-registers\*') (Join-Path $InstallDir 'device-registers') -Force
-Copy-Item (Join-Path $src 'uninstall.ps1'), (Join-Path $src 'Uninstall.cmd') $InstallDir -Force
+Copy-Item (Join-Path $src 'uninstall.ps1'), (Join-Path $src 'Uninstall.cmd'), (Join-Path $src 'Change-Settings.cmd'), (Join-Path $src 'Restart-GasGuard.cmd'), (Join-Path $src 'Check-Connections.cmd') $InstallDir -Force
 
 # 4. Settings (only administrators and the system can read them)
 $jwt = if ($old.JWT_SECRET) { $old.JWT_SECRET } else { -join ((1..48) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) }) }
 $lines = @(
     '@echo off',
-    'rem GasGuard settings. Restart the computer (or the two GasGuard tasks) after changing them.',
+    'rem GasGuard settings. Change them with Change-Settings.cmd in the GasGuard folder, then restart with Restart-GasGuard.cmd.',
     "set `"NODE_ENV=production`"",
     "set `"RU_ID=$Ru`"",
     "set `"JWT_SECRET=$jwt`"",
     "set `"DASHBOARD_HOST=$(if ($LanAccess -eq 'Yes') { '0.0.0.0' } else { '127.0.0.1' })`"",
+    "set `"API_HOST=$(if ($LanAccess -eq 'Yes') { '0.0.0.0' } else { '127.0.0.1' })`"",
     "set `"MQTT_URL=$(Get-CmdValue $MqttUrl)`"",
     "set `"MQTT_USERNAME=$(Get-CmdValue $MqttUser)`"",
-    "set `"MQTT_PASSWORD=$(Get-CmdValue $MqttPassword)`""
+    "set `"MQTT_PASSWORD=$(Get-CmdValue $MqttPassword)`"",
+    "set `"NODERED_URL=$(Get-CmdValue $NodeRedUrl)`""
 )
+# Keep any other setting added by hand (NODERED_POLL_MS, DEVICE_OFFLINE_AFTER_SEC, ...)
+$written = 'NODE_ENV', 'RU_ID', 'JWT_SECRET', 'DASHBOARD_HOST', 'API_HOST', 'MQTT_URL', 'MQTT_USERNAME', 'MQTT_PASSWORD', 'NODERED_URL'
+foreach ($k in $old.Keys) { if ($written -notcontains $k) { $lines += "set `"$k=$(Get-CmdValue $old[$k])`"" } }
 Set-Content -Path $configFile -Value $lines -Encoding ASCII
 if (-not $NoService) { icacls (Join-Path $InstallDir 'config') /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null }
 
@@ -197,6 +230,10 @@ if ($ok) {
         if ($ip) { Write-Host "  Other control-room computers: http://${ip}:3002" }
     }
     if ($needAdmin) { Write-Host "  Sign in as $AdminEmail with the password you chose." }
+    Write-Host ''
+    [void](& (Join-Path $InstallDir 'app\Set-GasGuardConfig.ps1') -Check)
+    Write-Host ''
+    Write-Host "  To change a setting later: $InstallDir\Change-Settings.cmd   To restart: $InstallDir\Restart-GasGuard.cmd"
     Start-Process 'http://localhost:3002'
 } else {
     Write-Host '  GasGuard was installed but did not answer yet.' -ForegroundColor Yellow
