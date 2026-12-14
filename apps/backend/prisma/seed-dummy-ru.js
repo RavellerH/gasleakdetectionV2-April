@@ -3,9 +3,9 @@ const path = require('path');
 const { PrismaClient } = require('../generated/prisma-client');
 
 const prisma = new PrismaClient();
-const RUS = (process.argv[2] || 'RU2,RU3,RU5,RU6,RU7').split(',').map(s => s.trim().toUpperCase());
+const RUS = (process.argv[2] || 'RU2,RU3,RU4,RU5,RU6,RU7').split(',').map(s => s.trim().toUpperCase());
 const GAS = { 1: 'LPG', 7: 'H2' };
-const ALARM_HOURS_AGO = { RU2: 2, RU3: 30, RU5: 6, RU6: 1, RU7: 12 };
+const ALARM_HOURS_AGO = { RU2: 2, RU3: 30, RU4: 4, RU5: 6, RU6: 1, RU7: 12 };
 const STEP_MIN = 10;
 const HOURS = 48;
 
