@@ -33,9 +33,27 @@ interface MapProps {
   onMapTime: (t: number | null) => void;
 }
 
-const DAY_MS = 86400000;
-const STEP_MS = 10 * 60000;
+const MIN_MS = 60000;
+const HOUR_MS = 60 * MIN_MS;
+const DAY_MS = 24 * HOUR_MS;
+const RANGES = [
+  { label: '1H', span: HOUR_MS, step: MIN_MS, tick: 10 * MIN_MS },
+  { label: '6H', span: 6 * HOUR_MS, step: MIN_MS, tick: HOUR_MS },
+  { label: '24H', span: DAY_MS, step: 5 * MIN_MS, tick: 3 * HOUR_MS },
+  { label: '7D', span: 7 * DAY_MS, step: 15 * MIN_MS, tick: DAY_MS },
+  { label: '30D', span: 30 * DAY_MS, step: HOUR_MS, tick: 5 * DAY_MS },
+];
 const fmtTime = (t: number) => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtTick = (t: number, span: number) => span <= DAY_MS
+  ? new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  : new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+const fmtAgo = (ms: number) => {
+  const m = Math.round(ms / MIN_MS);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h ${m % 60} min ago`;
+  return `${Math.floor(h / 24)} d ${h % 24} h ago`;
+};
 
 export function MapTab({ activeRU, devices, timeline, settings, selected, onSelect, onChanged, readOnly, mapTime, onMapTime }: MapProps) {
   const [readings, setReadings] = useState<Map<string, ReadingAt> | null>(null);
@@ -66,10 +84,33 @@ export function MapTab({ activeRU, devices, timeline, settings, selected, onSele
     return { ...d, latestConfidence: r?.confidence ?? 0, latestGasClass: r?.aiClass ?? null, latestGasName: r ? r.gasName : 'No data' };
   }), [devices, readings]);
 
+  const [rangeIdx, setRangeIdx] = useState(2);
+  const [hover, setHover] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (mapTime === null) return;
+    const age = Date.now() - mapTime;
+    setRangeIdx(i => RANGES[i].span >= age ? i : Math.max(RANGES.findIndex(r => r.span >= age), 0) || RANGES.length - 1);
+  }, [mapTime]);
+
+  const range = RANGES[rangeIdx];
   const now = Date.now();
-  const min = Math.min(now - 30 * DAY_MS, ...(mapTime !== null ? [mapTime - DAY_MS] : []));
+  const min = now - range.span;
   const value = mapTime ?? now;
-  const pos = (t: number) => `${((t - min) / (now - min)) * 100}%`;
+  const frac = (t: number) => (t - min) / (now - min);
+  const pos = (t: number) => `${frac(t) * 100}%`;
+  const off = -new Date().getTimezoneOffset() * MIN_MS;
+  const ticks: number[] = [];
+  for (let t = Math.ceil((min + off) / range.tick) * range.tick - off; t < now; t += range.tick) if (frac(t) < 0.94) ticks.push(t);
+  const alarmTimes = alarms.map(e => Date.parse(e.timestamp)).sort((a, b) => a - b);
+  const prevAlarm = [...alarmTimes].reverse().find(t => t + MIN_MS < value);
+  const nextAlarm = alarmTimes.find(t => t + MIN_MS > value && t < now);
+  const step = (dir: number) => { const t = value + dir * range.step; onMapTime(t >= now ? null : Math.max(t, min)); };
+  const navBtn = (label: string, title: string, onClick: () => void, disabled = false) => (
+    <button title={title} onClick={onClick} disabled={disabled} className="gld-mono"
+      style={{ padding: '5px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700, border: '1px solid var(--card-border)', background: 'var(--card-bg)',
+        color: disabled ? 'var(--t4)' : 'var(--t2)', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1 }}>{label}</button>
+  );
 
   return (
     <div className="gld-fade" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -85,32 +126,64 @@ export function MapTab({ activeRU, devices, timeline, settings, selected, onSele
               border: `1px solid ${mapTime === null ? '#6E9E1F' : 'var(--card-border)'}`, background: mapTime === null ? 'rgba(110,158,31,0.15)' : 'var(--card-bg)', color: mapTime === null ? '#8BC34A' : 'var(--t2)' }}>
             ● LIVE
           </button>
-          <div style={{ flex: 1, position: 'relative', paddingTop: 14 }}>
+          <div style={{ display: 'flex', gap: 2, flexShrink: 0, padding: 2, borderRadius: 8, border: '1px solid var(--card-border)' }}>
+            {RANGES.map((r, i) => (
+              <button key={r.label} onClick={() => { setRangeIdx(i); if (mapTime !== null && now - mapTime > r.span) onMapTime(null); }} className="gld-mono"
+                style={{ padding: '4px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, border: 'none', cursor: 'pointer',
+                  background: i === rangeIdx ? 'var(--accent)' : 'transparent', color: i === rangeIdx ? '#fff' : 'var(--t3)' }}>{r.label}</button>
+            ))}
+          </div>
+          <div style={{ flex: 1, position: 'relative', paddingTop: 16 }}
+            onMouseMove={e => { const b = e.currentTarget.getBoundingClientRect(); setHover(min + Math.min(Math.max((e.clientX - b.left) / b.width, 0), 1) * (now - min)); }}
+            onMouseLeave={() => setHover(null)}>
             {alarms.filter(e => Date.parse(e.timestamp) >= min).map(e => {
               const t = Date.parse(e.timestamp);
               const col = e.type === 'GAS_ALARM' ? '#E3242B' : '#F2A50C';
               return (
-                <button key={e.id} title={`${fmtTime(t)} — ${e.message}`} onClick={() => onMapTime(t + 60000)}
-                  style={{ position: 'absolute', top: 0, left: pos(t), transform: 'translateX(-50%)', width: 8, height: 12, padding: 0, border: 'none', borderRadius: 2, background: col, cursor: 'pointer' }} />
+                <button key={e.id} title={`${fmtTime(t)} — ${e.message}`} onClick={() => onMapTime(t + MIN_MS)}
+                  style={{ position: 'absolute', top: 0, left: pos(t), transform: 'translateX(-50%)', width: 6, height: 12, padding: 0, border: 'none', borderRadius: 2, background: col, cursor: 'pointer', zIndex: 1 }} />
               );
             })}
-            <input type="range" min={min} max={now} step={STEP_MS} value={value} aria-label="Map time"
-              onChange={e => { const t = Number(e.target.value); onMapTime(now - t < STEP_MS ? null : t); }}
-              style={{ width: '100%', accentColor: mapTime === null ? '#6E9E1F' : '#2E7AE0', cursor: 'pointer' }} />
-            <div className="gld-mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--t4)' }}>
-              <span>{fmtTime(min)}</span><span>now</span>
+            {hover !== null && (
+              <div className="gld-mono" style={{ position: 'absolute', top: -14, left: pos(hover), transform: 'translateX(-50%)', padding: '2px 6px', borderRadius: 4, fontSize: 10,
+                background: 'var(--sidebar-bg)', border: '1px solid var(--card-border)', color: 'var(--t1)', whiteSpace: 'nowrap', pointerEvents: 'none', zIndex: 2 }}>
+                {fmtTime(Math.round(hover / range.step) * range.step)}
+              </div>
+            )}
+            <input type="range" min={min} max={now} step={range.step} value={Math.max(value, min)} aria-label="Map time"
+              onChange={e => { const t = Number(e.target.value); onMapTime(now - t < range.step ? null : t); }}
+              style={{ width: '100%', accentColor: mapTime === null ? '#6E9E1F' : '#2E7AE0', cursor: 'pointer', margin: 0 }} />
+            <div className="gld-mono" style={{ position: 'relative', height: 22, fontSize: 10, color: 'var(--t4)' }}>
+              {ticks.map(t => (
+                <div key={t} style={{ position: 'absolute', left: pos(t), transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                  <div style={{ width: 1, height: 5, background: 'var(--t4)', margin: '0 auto 2px' }} />
+                  {fmtTick(t, range.span)}
+                </div>
+              ))}
+              <div style={{ position: 'absolute', right: 0, textAlign: 'right' }}>
+                <div style={{ width: 1, height: 5, background: 'var(--t4)', marginLeft: 'auto', marginBottom: 2 }} />now
+              </div>
             </div>
           </div>
-          <div className="gld-mono" style={{ flexShrink: 0, minWidth: 190, textAlign: 'right', fontSize: 12, color: mapTime === null ? 'var(--t3)' : '#2E7AE0', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-            {mapTime !== null && <History size={14} />}
-            {mapTime === null ? 'Live readings' : fmtTime(mapTime)}
+          <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+            {navBtn('⏮', 'Previous alarm', () => prevAlarm !== undefined && onMapTime(prevAlarm + MIN_MS), prevAlarm === undefined)}
+            {navBtn('◀', `Back ${range.step / MIN_MS} min`, () => step(-1), value <= min)}
+            {navBtn('▶', `Forward ${range.step / MIN_MS} min`, () => step(1), mapTime === null)}
+            {navBtn('⏭', 'Next alarm', () => nextAlarm !== undefined && onMapTime(nextAlarm + MIN_MS), nextAlarm === undefined)}
+          </div>
+          <div className="gld-mono" style={{ flexShrink: 0, minWidth: 170, textAlign: 'right', fontSize: 12, color: mapTime === null ? 'var(--t3)' : '#2E7AE0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
+              {mapTime !== null && <History size={14} />}
+              {mapTime === null ? 'Live readings' : fmtTime(mapTime)}
+            </div>
+            {mapTime !== null && <div style={{ fontSize: 10, color: 'var(--t3)', marginTop: 2 }}>{fmtAgo(now - mapTime)}</div>}
           </div>
         </div>
-        {mapTime !== null && (
-          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--t3)' }}>
-            Showing each sensor&apos;s reading in the hour up to {fmtTime(mapTime)}. Red and amber ticks are alarms; click one to jump to it.
-          </div>
-        )}
+        <div style={{ marginTop: 8, fontSize: 12, color: 'var(--t3)' }}>
+          {mapTime === null
+            ? 'Drag the slider, or use ◀ ▶ and ⏮ ⏭, to replay the map. Red and amber ticks are alarms and warnings; click one to jump to it.'
+            : `Each sensor shows its latest reading at or before ${fmtTime(mapTime)} (readings older than 1 hour show as No data). Arrow keys on the slider move ${range.step / MIN_MS} min.`}
+        </div>
       </div>
       {activeRU !== 'ALL' && (
         <div className="gld-panel" style={{ padding: '18px 20px' }}><UnitLayoutMap devices={devices} onNodeClick={d => onSelect(d)} /></div>
