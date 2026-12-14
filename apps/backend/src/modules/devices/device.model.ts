@@ -1,5 +1,6 @@
 import { Field, ID, InputType, Int, ObjectType, Float } from '@nestjs/graphql';
-import { IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 @InputType()
 export class CoordinatesInput {
@@ -85,6 +86,8 @@ export class CreateDeviceInput {
   area?: string;
 
   @Field(() => CoordinatesInput)
+  @ValidateNested()
+  @Type(() => CoordinatesInput)
   location!: CoordinatesInput;
 
   @Field()

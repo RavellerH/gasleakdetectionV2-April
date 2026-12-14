@@ -1,9 +1,9 @@
 import { Args, Context, Field, Float, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { BadRequestException, UseGuards } from '@nestjs/common';
-import { AdminGuard, AuthTokenPayload, GqlAuthGuard } from '../auth/auth';
+import { AdminGuard, AuthTokenPayload, GqlAuthGuard, allowedRu } from '../auth/auth';
 import { PrismaService } from '../prisma/prisma.service';
 import { NodeRedTopologyService } from './nodered-topology.service';
-import { idHex, isClusterHeadId } from './pertamina-gld.contract';
+import { idHex, isClusterHeadId, isGatewayId, isGldId } from './pertamina-gld.contract';
 
 @ObjectType()
 export class MeshGateway {
@@ -64,6 +64,17 @@ export class MeshActionResult {
   @Field(() => Int, { nullable: true }) requestId?: number;
   @Field({ nullable: true }) reason?: string;
 }
+
+@ObjectType()
+export class UnclaimedDevice {
+  @Field() nodeId!: string;
+  @Field() deviceType!: string;
+  @Field() lastSeen!: string;
+  @Field() source!: string;
+}
+
+const UNCLAIMED_WINDOW_MS = 7 * 24 * 3600 * 1000;
+const typeOf = (id: string) => (isGatewayId(id) ? 'GATEWAY' : isClusterHeadId(id) ? 'CLUSTER' : isGldId(id) ? 'SENSOR' : 'UNKNOWN');
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const str = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
@@ -130,6 +141,47 @@ export class MeshResolver {
       nodes,
       edges,
     };
+  }
+
+  /** Nodes that sent data (MQTT) or appear in the Node-RED topology but are not registered yet. */
+  @Query(() => [UnclaimedDevice])
+  @UseGuards(GqlAuthGuard)
+  async unclaimedDevices(@Context('user') user: AuthTokenPayload): Promise<UnclaimedDevice[]> {
+    const ru = allowedRu(user);
+    const registered = new Set((await this.prisma.device.findMany({ select: { macAddress: true } })).map(d => d.macAddress));
+    const found = new Map<string, UnclaimedDevice>();
+    const add = (raw: unknown, at: Date, source: string) => {
+      const id = idHex(raw);
+      if (!id || registered.has(id)) return;
+      const prev = found.get(id);
+      const seen = at.toISOString();
+      found.set(id, {
+        nodeId: id,
+        deviceType: typeOf(id),
+        lastSeen: prev && prev.lastSeen > seen ? prev.lastSeen : seen,
+        source: prev && !prev.source.includes(source) ? `${prev.source} + ${source}` : prev?.source ?? source,
+      });
+    };
+
+    const events = await this.prisma.eventLog.findMany({
+      where: { type: 'UNKNOWN_DEVICE', timestamp: { gte: new Date(Date.now() - UNCLAIMED_WINDOW_MS) }, ...(ru === 'ALL' ? {} : { ruId: ru }) },
+      orderBy: { timestamp: 'asc' },
+      take: 5000,
+    });
+    for (const e of events) {
+      let d: any = {};
+      try { d = JSON.parse(e.details || '{}'); } catch { /* ignore */ }
+      add(d.nodeIdHex ?? d.clusterIdHex, e.timestamp, 'MQTT');
+    }
+
+    const snapshot = this.nodered.state().snapshot;
+    if (snapshot) {
+      const t = snapshot.topology;
+      const at = (ageSec: unknown) => new Date(snapshot.fetchedAt.getTime() - (num(ageSec) ?? 0) * 1000);
+      for (const [id, g] of Object.entries<any>(t.gateways ?? {})) add(id, g?.receivedAt ? new Date(g.receivedAt) : snapshot.fetchedAt, 'Node-RED');
+      for (const n of (Array.isArray(t.nodes) ? t.nodes : [])) add(n.id, at(n.lastSeenAgeSec), 'Node-RED');
+    }
+    return [...found.values()].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
   }
 
   @Mutation(() => MeshActionResult)

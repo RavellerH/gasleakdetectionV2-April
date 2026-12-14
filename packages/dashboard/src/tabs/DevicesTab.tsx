@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { createDevice, deleteDevice, updateDevice, type Device, type SystemSettings, type User } from '../api';
+import { useCallback, useEffect, useState } from 'react';
+import { createDevice, deleteDevice, fetchUnclaimedDevices, updateDevice, type Device, type SystemSettings, type UnclaimedDevice, type User } from '../api';
 import { gasAlertConfidence } from '../gasClass';
 import { Modal, PulseDot, RU_CENTERS, batteryColor, statusColor, typeIcon } from '../ui';
 
@@ -25,18 +25,32 @@ type Form = { macAddress: string; name: string; deviceType: string; ruId: string
 const SORTABLE = ['battery', 'rssi', 'health'];
 const COLUMNS = [{ l: 'Device', k: 'id' }, { l: 'Type', k: 'type' }, { l: 'Site', k: 'ru' }, { l: 'Area', k: 'area' }, { l: 'Last Gas', k: 'gas' }, { l: 'Battery', k: 'battery' }, { l: 'Signal', k: 'rssi' }, { l: 'Health', k: 'health' }, { l: 'Status', k: 'status' }];
 const cell = { padding: '11px 16px' } as const;
+const TYPE_PREFIX: Record<string, string> = { SENSOR: 'GLD', CLUSTER: 'CH', GATEWAY: 'GW' };
+const ago = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
+};
 
 export function DevicesTab({ activeRU, sites, devices, selected, onSelect, settings, readOnly, currentUser, onChanged, type, onType, onSort }: Props) {
   const [mode, setMode] = useState<'create' | 'edit' | null>(null);
   const [editing, setEditing] = useState<Device | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
+  const [unclaimed, setUnclaimed] = useState<UnclaimedDevice[]>([]);
   const site = sites.find(s => s !== 'ALL') ?? activeRU;
 
-  const openCreate = () => {
+  const loadUnclaimed = useCallback(() => { fetchUnclaimedDevices().then(setUnclaimed).catch(() => {}); }, []);
+  useEffect(() => {
+    loadUnclaimed();
+    const id = setInterval(loadUnclaimed, 15000);
+    return () => clearInterval(id);
+  }, [loadUnclaimed]);
+
+  const openCreate = (claim?: UnclaimedDevice) => {
     const ru = activeRU === 'ALL' ? site : activeRU;
     const c = RU_CENTERS[ru] ?? { lat: 0, lng: 0 };
-    setForm({ macAddress: '', name: '', deviceType: 'SENSOR', ruId: ru, status: 'ONLINE', area: '', lat: String(c.lat), lng: String(c.lng) });
+    const type = claim && TYPE_PREFIX[claim.deviceType] ? claim.deviceType : 'SENSOR';
+    setForm({ macAddress: claim?.nodeId ?? '', name: claim ? `${ru} ${TYPE_PREFIX[type]} ${claim.nodeId}` : '', deviceType: type, ruId: ru, status: 'ONLINE', area: '', lat: String(c.lat), lng: String(c.lng) });
     setMode('create');
   };
   const openEdit = (d: Device) => {
@@ -58,7 +72,7 @@ export function DevicesTab({ activeRU, sites, devices, selected, onSelect, setti
       } else if (editing) {
         await updateDevice(editing.id, { name: form.name, deviceType: form.deviceType, ruId: form.ruId, status: form.status, area: form.area.trim() });
       }
-      close(); onChanged();
+      close(); onChanged(); loadUnclaimed();
     } catch (err) { console.error(err); } finally { setSaving(false); }
   };
 
@@ -84,10 +98,40 @@ export function DevicesTab({ activeRU, sites, devices, selected, onSelect, setti
             </button>
           ))}
           {!readOnly && (
-            <button onClick={openCreate} className="gld-btn gld-mono" style={{ padding: '5px 14px', borderRadius: 20, fontSize: 11, marginLeft: 8 }}>+ Register</button>
+            <button onClick={() => openCreate()} className="gld-btn gld-mono" style={{ padding: '5px 14px', borderRadius: 20, fontSize: 11, marginLeft: 8 }}>+ Register</button>
           )}
         </div>
       </div>
+      {unclaimed.length > 0 && (
+        <div className="gld-panel" style={{ borderRadius: 18, padding: '14px 18px', border: '1px solid var(--warning)' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--t1)' }}>New devices found ({unclaimed.length})</div>
+            <div style={{ fontSize: 12, color: 'var(--t3)' }}>
+              These devices are sending data but are not registered, so their readings are not stored yet.{!readOnly && ' Click Claim to add one to this site.'}
+            </div>
+          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>{['Node ID', 'Type', 'Last seen', 'Seen by', ''].map(h => <th key={h} className="gld-th" style={{ padding: '6px 12px', textAlign: 'left' }}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {unclaimed.map(u => (
+                <tr key={u.nodeId} style={{ borderTop: '1px solid var(--divider)' }}>
+                  <td className="gld-mono" style={{ padding: '8px 12px', fontSize: 13, fontWeight: 700, color: 'var(--t1)' }}>{u.nodeId}</td>
+                  <td className="gld-mono" style={{ padding: '8px 12px', fontSize: 11, color: 'var(--t3)' }}>{u.deviceType}</td>
+                  <td style={{ padding: '8px 12px', fontSize: 12, color: 'var(--t2)' }} title={new Date(u.lastSeen).toLocaleString('en-GB')}>{ago(u.lastSeen)}</td>
+                  <td style={{ padding: '8px 12px', fontSize: 12, color: 'var(--t3)' }}>{u.source}</td>
+                  <td style={{ padding: '8px 12px', textAlign: 'right' }}>
+                    {!readOnly && u.deviceType !== 'UNKNOWN' && (
+                      <button onClick={() => openCreate(u)} className="gld-btn gld-mono" style={{ padding: '4px 14px', borderRadius: 6, fontSize: 11 }}>Claim</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="gld-panel" style={{ borderRadius: 18, overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto', maxHeight: 520, overflowY: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -159,12 +203,13 @@ export function DevicesTab({ activeRU, sites, devices, selected, onSelect, setti
       </div>
 
       {mode && form && (
-        <Modal title={mode === 'create' ? 'Register Device' : 'Edit Device'} maxWidth={460}>
+        <Modal title={mode === 'create' ? (form.macAddress && unclaimed.some(u => u.nodeId === form.macAddress) ? `Claim ${form.macAddress}` : 'Register Device') : 'Edit Device'} maxWidth={460}>
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {mode === 'create' && (
               <div>
-                <label className="gld-label">MAC Address (leave blank to auto-generate)</label>
-                <input className="gld-input" placeholder="AA:BB:CC:DD:EE:FF" value={form.macAddress} onChange={set('macAddress')} />
+                <label className="gld-label">Node ID (as shown in Node-RED, e.g. 0x1001)</label>
+                <input className="gld-input gld-mono" required placeholder="0x1001" pattern="0x[0-9A-Fa-f]{4}" title="0x followed by 4 hex digits, e.g. 0x1001"
+                  value={form.macAddress} onChange={e => setForm(f => f && { ...f, macAddress: e.target.value.trim().replace(/^0X/, '0x').replace(/(?<=^0x)[0-9a-f]+$/, h => h.toUpperCase()) })} />
               </div>
             )}
             <div>
@@ -179,7 +224,7 @@ export function DevicesTab({ activeRU, sites, devices, selected, onSelect, setti
               <div>
                 <label className="gld-label">Device Type</label>
                 <select className="gld-input" value={form.deviceType} onChange={set('deviceType')}>
-                  {['SENSOR', 'ROUTING_NODE', 'CLUSTER_HEAD', 'GATEWAY'].map(t => <option key={t}>{t}</option>)}
+                  {[['SENSOR', 'Sensor (GLD)'], ['CLUSTER', 'Cluster head (CH)'], ['GATEWAY', 'Gateway (GW)']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </div>
               <div>

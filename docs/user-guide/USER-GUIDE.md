@@ -284,18 +284,33 @@ A table of every device at your refinery.
 - **Search:** use the search box at the top of the left menu.
 - **Device details:** click a row.
 
-### Adding, editing or removing a device (administrators only)
+### Claiming a new device (administrators only)
+
+When a new sensor, cluster head or gateway is switched on, it starts sending data, but GasGuard does not store that data until the device is registered. Such devices appear at the top of the Devices page in a box called **New devices found**, with their node ID (for example `0x1001`), type and when they were last heard.
+
+![New devices found](img/07c-new-devices.png)
+
+1. Click **Claim** next to the device.
+2. The **Claim** form opens with the node ID and type already filled in. Change the **Name** to the name agreed by your refinery (see *RU naming rules*), and fill in **Area / Unit** and **Latitude / Longitude**.
+
+   ![Claim a device](img/07d-claim.png)
+
+3. Click **Register Device**. The device leaves the *New devices found* box, joins the device list, and its next readings appear on the map.
+
+If a device you expect is not in the box, check that it is switched on and connected, and wait a few minutes.
+
+### Adding, editing or removing a device by hand (administrators only)
 
 ![Register a device](img/07b-register.png)
 
 1. Click **+ Register**.
 2. Fill in:
+   - **Node ID**: the device's ID as shown in Node-RED or on its label, e.g. `0x1005`. The dashboard matches incoming data to this ID, so it must be exact.
    - **Name**: use the name agreed by your refinery (see *RU naming rules*).
-   - **Device Type**.
+   - **Device Type**: Sensor (GLD), Cluster head (CH) or Gateway (GW).
    - **RU Site**.
    - **Area / Unit**.
    - **Latitude / Longitude**.
-   - **MAC Address**: the device's node ID printed on its label, e.g. `0x1005`. Always fill this in for real devices; the dashboard matches incoming data to this ID.
 3. Click **Register Device**.
 
 - To change a device, click **Edit** on its row.

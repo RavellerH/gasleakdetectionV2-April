@@ -676,6 +676,19 @@ export async function fetchReadingsAt(ruId: string, at: Date): Promise<ReadingAt
   return data.readingsAt;
 }
 
+export interface UnclaimedDevice {
+  nodeId: string;
+  deviceType: string;
+  lastSeen: string;
+  source: string;
+}
+
+export async function fetchUnclaimedDevices(): Promise<UnclaimedDevice[]> {
+  const data = await graphqlClient.request<{ unclaimedDevices: UnclaimedDevice[] }>(
+    `query UnclaimedDevices { unclaimedDevices { nodeId deviceType lastSeen source } }`);
+  return data.unclaimedDevices;
+}
+
 export async function fetchSiteRu(): Promise<string | null> {
   const data = await graphqlClient.request<{ siteRu: string | null }>(`query SiteRu { siteRu }`);
   return data.siteRu ? data.siteRu.toUpperCase() : null;
