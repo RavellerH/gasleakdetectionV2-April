@@ -44,3 +44,6 @@ deploy/credentials.local.md
 demo/digitalization-day/node_modules/
 demo/digitalization-day/logs/
 demo/digitalization-day/logs-run.txt
+
+# Installer build output (node deploy/installer/build-ru-package.mjs)
+release/

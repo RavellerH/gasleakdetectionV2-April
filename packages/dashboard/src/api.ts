@@ -1,7 +1,8 @@
 import { GraphQLClient } from 'graphql-request';
 
 const endpoint =
-  process.env.NEXT_PUBLIC_GRAPHQL_URL ?? 'http://127.0.0.1:4000/graphql';
+  process.env.NEXT_PUBLIC_GRAPHQL_URL ||
+  (typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:4000/graphql` : 'http://127.0.0.1:4000/graphql');
 
 export const graphqlClient = new GraphQLClient(endpoint);
 
